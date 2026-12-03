@@ -2078,6 +2078,7 @@
                                 📉 Min: Vasastan ${minVas} ${item.unit} | Östermalm ${minOst} ${item.unit}
                             </div>
                             ${blockedStatusHtml}
+                            <div class="badges-row"><span class="category-label-tag">${window.getCategoryEmoji(item.category)} ${item.category}</span><span class="supplier-badge" style="background:${supObj?.color || '#043927'}">${supObj?.name || 'N/D'}</span></div>
                         </div>
                         <div class="action-row-btn">
                             <button class="btn-action-edit" onclick="openAddModal(${item.id})">✏ Modifica</button>
