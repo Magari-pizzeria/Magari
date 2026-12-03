@@ -5,6 +5,11 @@
 ====================================================================
 [MAGARI APP - HISTORICAL CHANGELOG REGISTRY & ARCHIVE]
 
+- v4.3.5 STABLE (03/12/2026 - BLOCCO ORDINI SEPARATO PER SEDE):
+  1. Separato il blocco ordini per ciascuna sede (Vasastan e Östermalm) tramite i flag isolati isOrderBlocked_vasastan e isOrderBlocked_ostermalm.
+  2. Rimossa la gestione dello stato "Non Disponibile dal Fornitore" (isAvailable) e la relativa scritta nella sezione Ordini.
+  3. Aggiunti pulsanti distinti in Magazzino per bloccare/sbloccare singolarmente Vasastan e Östermalm, con pulizia automatica dei vecchi flag allo sblocco.
+
 - v4.3.4 STABLE (27/10/2026 - REPORT CONSUMI AVANZATO CATEGORIE & FORNITORI):
   1. Integrato il selettore di raggruppamento dinamico nel Report Consumi: "Per Categoria (Food vs Beverage)" e "Per Fornitore".
   2. Implementati i sottototali per ogni singola categoria (Latticini, Farine, Conserve, Salumi, ecc.) e la distinzione netta con totali dedicati per FOOD e BEVERAGE.
@@ -42,11 +47,11 @@
     <meta name="apple-mobile-web-app-title" content="Magari Pizzeria">
     
     <!-- Icone Schermata Home & Favicon -->
-    <link rel="manifest" href="manifest.json?v=4.3.4">
-    <link rel="apple-touch-icon" href="logo-square.png?v=4.3.4">
-    <link rel="icon" type="image/png" href="logo-square.png?v=4.3.4">
+    <link rel="manifest" href="manifest.json?v=4.3.5">
+    <link rel="apple-touch-icon" href="logo-square.png?v=4.3.5">
+    <link rel="icon" type="image/png" href="logo-square.png?v=4.3.5">
 
-    <title>Magari v4.3.4 STABLE</title>
+    <title>Magari v4.3.5 STABLE</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -251,7 +256,7 @@
             <div class="drawer-header" style="text-align: center;">
                 <img src="logo-header.png" alt="Magari Logo" style="max-width: 170px; height: auto; margin-bottom: 4px;" onerror="this.style.display='none'; document.getElementById('drawer-text-fallback').style.display='block';">
                 <div id="drawer-text-fallback" class="brand-title" style="display:none; font-size: 24px;">MAGARI</div>
-                <div class="brand-subtitle" style="font-size: 9px; background:#2e7d32;">v4.3.4 STABLE</div>
+                <div class="brand-subtitle" style="font-size: 9px; background:#2e7d32;">v4.3.5 STABLE</div>
             </div>
 
             <!-- USER ACCOUNT BANNER NELLO MENU -->
@@ -287,7 +292,7 @@
             <div class="header-brand-text">
                 <img src="logo-header.png" alt="Magari" style="height: 34px; width: auto;" onerror="this.style.display='none'; document.getElementById('header-text-fallback').style.display='block';">
                 <div id="header-text-fallback" class="brand-title" style="display:none;">MAGARI</div>
-                <div class="brand-subtitle" style="background:#2e7d32;">v4.3.4 STABLE</div>
+                <div class="brand-subtitle" style="background:#2e7d32;">v4.3.5 STABLE</div>
             </div>
             <div class="page-badge" id="page-title">Ordini</div>
         </div>
@@ -308,6 +313,7 @@
             <span id="active-location-text">📍 Sede: Non selezionata</span>
             <button onclick="promptChangeLocation()" style="background: white; border: 1px solid #2e7d32; color: #2e7d32; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">Cambia Sede</button>
         </div>
+
         <!-- 1. ORDINI -->
         <div id="view-ordini" class="view-section active">
             <div class="top-bar-container">
@@ -406,7 +412,7 @@
             </div>
             <div class="top-bar-container">
                 <div style="font-size:11px; background:#fff3cd; color:#856404; padding:6px 10px; border-radius:6px; font-weight:600;">
-                    ⭐ <b>Gestione Preferiti & Blocco Ordini:</b> Gestisci i preferiti e usa il tasto <b>"⛔ Blocca Ordine"</b> per impedire l'ordinazione di un ingrediente non disponibile.
+                    ⭐ <b>Gestione Preferiti & Blocco Ordini per Sede:</b> Gestisci i preferiti e usa i tasti <b>"⛔ Blocca Vasastan"</b> / <b>"⛔ Blocca Östermalm"</b> per bloccare l'ordinazione di un prodotto nella singola sede.
                 </div>
                 <div style="display: flex; gap: 8px; width: 100%;">
                     <select id="filter-inventory-category" class="filter-select" onchange="filterItems()">
@@ -536,9 +542,9 @@
                 </div>
 
                 <div class="faq-item-box">
-                    <div class="faq-question">⛔ 6. Come funziona il Blocco Ordini per ingredienti non disponibili?</div>
+                    <div class="faq-question">⛔ 6. Come funziona il Blocco Ordini separato per Sede?</div>
                     <div class="faq-answer">
-                        Gli Admin possono bloccare l'ordinazione di un ingrediente dalla sezione <b>Magazzino</b> cliccando su <b>"⛔ Blocca Ordine"</b>. Nella pagina <b>Ordini</b> la scheda del prodotto mostrerà il badge rosso <b>⛔ NON ORDINABILE</b> ed i tasti per inserirlo nel carrello saranno disattivati. Il prodotto rimarrà comunque <b>visibile ed aggiornabile nella sezione Scorte</b>.
+                        Gli Admin possono bloccare l'ordinazione di un prodotto per ciascun locale dalla sezione <b>Magazzino</b> usando i tasti <b>"⛔ Blocca Vasastan"</b> o <b>"⛔ Blocca Östermalm"</b>. Nella pagina <b>Ordini</b> della sede bloccata il prodotto mostrerà il badge rosso <b>⛔ NON ORDINABILE</b> con i tasti disattivati, restando comunque <b>visibile ed aggiornabile nella sezione Scorte</b>.
                     </div>
                 </div>
 
@@ -642,7 +648,7 @@
 
         <!-- FOOTER FIRMA DEVELOPER -->
         <footer style="background:#043927; color:#c8e6c9; text-align:center; padding:16px 14px; font-size:11px; border-top:1px solid #1b5e20; margin-top:auto; width:100%; position:relative; z-index:80;">
-            <div>&copy; 2026 <b>Magari Pizzeria Stockholm</b> - Versione Ufficiale Stabile v4.3.4</div>
+            <div>&copy; 2026 <b>Magari Pizzeria Stockholm</b> - Versione Ufficiale Stabile v4.3.5</div>
             <div style="margin-top:6px; font-size:11px; color:#ffffff;">
                 App sviluppata da <span style="color:#f59e0b; font-weight:bold; background:rgba(0,0,0,0.3); padding:2px 6px; border-radius:4px; border:1px solid rgba(245,158,11,0.3);">Nicolas Cappiello</span>
             </div>
@@ -1392,11 +1398,18 @@
             window.refreshAllViews();
         });
 
-        // HELPERS GENERALI & METADATI
+        // HELPERS GENERALI, ISOLAMENTO SEDI & METADATI
         window.getLocationKey = () => (window.activeLocation && window.activeLocation.includes('Östermalm')) ? 'ostermalm' : 'vasastan';
         window.getQty = (i) => window.getLocationKey() === 'ostermalm' ? (i.qty_ostermalm ?? 0) : (i.qty_vasastan ?? i.qty ?? 0);
         window.getOrderQty = (i) => window.getLocationKey() === 'ostermalm' ? (i.orderQty_ostermalm ?? 0) : (i.orderQty_vasastan ?? i.orderQty ?? 0);
         window.getMin = (i) => window.getLocationKey() === 'ostermalm' ? (i.minQty_ostermalm ?? 2) : (i.minQty_vasastan ?? i.minQty ?? 2);
+        window.isItemOrderBlocked = (i, locKey = window.getLocationKey()) => {
+            if (!i) return false;
+            if (locKey === 'ostermalm') {
+                return i.isOrderBlocked_ostermalm !== undefined ? i.isOrderBlocked_ostermalm === true : (i.isOrderBlocked === true);
+            }
+            return i.isOrderBlocked_vasastan !== undefined ? i.isOrderBlocked_vasastan === true : (i.isOrderBlocked === true);
+        };
         window.getLastUpdateBy = (i) => window.getLocationKey() === 'ostermalm' ? (i.lastUpdateBy_ostermalm ?? '') : (i.lastUpdateBy_vasastan ?? '');
         window.getLastUpdateDate = (i) => window.getLocationKey() === 'ostermalm' ? (i.lastUpdateDate_ostermalm ?? '') : (i.lastUpdateDate_vasastan ?? '');
         window.getLastUpdateRaw = (i) => window.getLocationKey() === 'ostermalm' ? (i.lastUpdateRaw_ostermalm ?? '') : (i.lastUpdateRaw_vasastan ?? '');
@@ -1501,7 +1514,7 @@
 
         // BADGES E UI
         window.updateCartBadge = function() {
-            const activeItemsCount = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !i.isOrderBlocked && i.isAvailable !== false).length;
+            const activeItemsCount = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !window.isItemOrderBlocked(i)).length;
             const badge = document.getElementById('cart-badge-drawer');
             if (badge) { badge.innerText = `${activeItemsCount} da ordinare`; badge.style.display = activeItemsCount > 0 ? 'inline-block' : 'none'; }
         };
@@ -1638,7 +1651,7 @@
                     ? `<span style="font-size:11px; font-weight:800; color:#92400e; background:#fef3c7; border:1px solid #f59e0b; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">⭐ Preferito</span>`
                     : `<span style="font-size:11px; font-weight:600; color:#a8a29e; background:#f5f5f4; border:1px solid #e7e5e4; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">☆ Preferito</span>`;
 
-                const blockedBadgeHtml = item.isOrderBlocked 
+                const blockedBadgeHtml = window.isItemOrderBlocked(item) 
                     ? `<span style="font-size:11px; font-weight:800; color:#991b1b; background:#fee2e2; border:1px solid #fca5a5; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">⛔ Ordine Bloccato</span>`
                     : '';
 
@@ -1698,36 +1711,27 @@
                 const lastBy = window.getLastUpdateBy(item), lastDate = window.getLastUpdateDate(item);
                 const lastUpdateText = lastDate ? `🕒 Ultima modifica scorta: <b>${lastBy || 'Operatore'}</b> (${lastDate})` : '🕒 Scorta non ancora modificata';
 
-                const isAvail = item.isAvailable !== false;
-                const isBlocked = item.isOrderBlocked === true;
+                const isBlocked = window.isItemOrderBlocked(item);
 
                 const favBadgeHtml = item.isFavorite 
                     ? `<span style="font-size:11px; font-weight:800; color:#92400e; background:#fef3c7; border:1px solid #f59e0b; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">⭐ Preferito</span>`
                     : `<span style="font-size:11px; font-weight:600; color:#a8a29e; background:#f5f5f4; border:1px solid #e7e5e4; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">☆ Preferito</span>`;
 
-                let statusBadgeHtml = '';
-                if (!isAvail) {
-                    statusBadgeHtml = `<span style="font-size:11px; font-weight:800; color:#b91c1c; background:#fee2e2; border:1px solid #fca5a5; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">🔴 Non Disponibile dal Fornitore</span>`;
-                } else if (isBlocked) {
-                    statusBadgeHtml = `<span style="font-size:11px; font-weight:800; color:#991b1b; background:#fee2e2; border:1px solid #fca5a5; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">⛔ NON ORDINABILE</span>`;
-                }
+                const statusBadgeHtml = isBlocked
+                    ? `<span style="font-size:11px; font-weight:800; color:#991b1b; background:#fee2e2; border:1px solid #fca5a5; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">⛔ NON ORDINABILE</span>`
+                    : '';
 
-                let controlsHtml = '';
-                if (!isAvail) {
-                    controlsHtml = `<div style="width:100%; text-align:center; padding:8px; background:#fef2f2; color:#991b1b; font-weight:800; font-size:12px; border-radius:6px; border:1px solid #fecaca;">🔴 Prodotto non disponibile dal fornitore</div>`;
-                } else if (isBlocked) {
-                    controlsHtml = `<div style="width:100%; text-align:center; padding:8px; background:#fef2f2; color:#991b1b; font-weight:800; font-size:12px; border-radius:6px; border:1px solid #fecaca;">⛔ Prodotto bloccato dall'Admin (Non ordinabile)</div>`;
-                } else {
-                    controlsHtml = `<span style="font-size:13px; font-weight:600; margin-right:auto;">Da Ordinare:</span>
+                const controlsHtml = isBlocked
+                    ? `<div style="width:100%; text-align:center; padding:8px; background:#fef2f2; color:#991b1b; font-weight:800; font-size:12px; border-radius:6px; border:1px solid #fecaca;">⛔ Prodotto bloccato dall'Admin (Non ordinabile)</div>`
+                    : `<span style="font-size:13px; font-weight:600; margin-right:auto;">Da Ordinare:</span>
                        <button class="qty-btn" onclick="updateOrder(${item.id}, -1)">-</button>
                        <input type="number" class="qty-input" value="${window.getOrderQty(item)}" onchange="setOrder(${item.id}, this.value)">
                        <span class="unit-label">${item.unit}</span>
                        <button class="qty-btn" onclick="updateOrder(${item.id}, 1)">+</button>`;
-                }
 
                 c.innerHTML += `
-                    <div class="card-item ${isLow && isAvail && !isBlocked ? 'low-stock-alert' : ''}" style="${(!isAvail || isBlocked) ? 'opacity:0.85; background:#fafafa;' : ''}">
-                        <div class="item-name-box" style="border-left-color:${(!isAvail || isBlocked) ? '#dc2626' : (sup?.color || '#043927')};">
+                    <div class="card-item ${isLow && !isBlocked ? 'low-stock-alert' : ''}" style="${isBlocked ? 'opacity:0.85; background:#fafafa;' : ''}">
+                        <div class="item-name-box" style="border-left-color:${isBlocked ? '#dc2626' : (sup?.color || '#043927')};">
                             <div class="item-name">
                                 <span>${item.name}</span>
                                 <div style="display:flex; gap:4px; align-items:center;">
@@ -1752,8 +1756,7 @@
             if (!window.checkAuthGuard()) return;
             const i = window.inventoryData.find(x => x.id === id); 
             if(i) { 
-                if (i.isAvailable === false) return window.showAlert("🔴 Prodotto attualmente non disponibile dal fornitore.");
-                if (i.isOrderBlocked) return window.showAlert("⛔ Prodotto bloccato dall'Admin. Non può essere ordinato.");
+                if (window.isItemOrderBlocked(i)) return window.showAlert("⛔ Prodotto bloccato dall'Admin per questa sede. Non può essere ordinato.");
                 const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
                 await updateDoc(doc(db, "inventory", String(id)), { [field]: Math.max(0, window.getOrderQty(i) + d) }); 
             } 
@@ -1763,8 +1766,7 @@
             if (!window.checkAuthGuard()) return;
             const i = window.inventoryData.find(x => x.id === id); 
             if(i) { 
-                if (i.isAvailable === false) return window.showAlert("🔴 Prodotto attualmente non disponibile dal fornitore.");
-                if (i.isOrderBlocked) return window.showAlert("⛔ Prodotto bloccato dall'Admin. Non può essere ordinato.");
+                if (window.isItemOrderBlocked(i)) return window.showAlert("⛔ Prodotto bloccato dall'Admin per questa sede. Non può essere ordinato.");
                 const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
                 await updateDoc(doc(db, "inventory", String(id)), { [field]: Math.max(0, parseFloat(v) || 0) }); 
             } 
@@ -1776,17 +1778,17 @@
             const dateVal = document.getElementById('order-date-picker').value;
             if (!dateVal) return window.showAlert("🚚 Seleziona una data di consegna.");
 
-            const unavailInCart = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && (i.isAvailable === false || i.isOrderBlocked));
+            const unavailInCart = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && window.isItemOrderBlocked(i));
             if (unavailInCart.length > 0) {
                 const batch = writeBatch(db);
                 const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
                 unavailInCart.forEach(i => batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 }));
                 await batch.commit();
                 const names = unavailInCart.map(i => i.name).join(', ');
-                window.showAlert(`⚠️ Alcuni prodotti (${names}) non sono più ordinabili e sono stati rimossi dal carrello.`);
+                window.showAlert(`⚠️ Alcuni prodotti (${names}) sono bloccati per questa sede e sono stati rimossi dal carrello.`);
             }
 
-            const items = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !i.isOrderBlocked && i.isAvailable !== false);
+            const items = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !window.isItemOrderBlocked(i));
             if (items.length === 0) return window.showAlert("🛒 Nessun prodotto valido ed ordinabile selezionato.");
 
             window.renderSummaryModalContent(op, dateVal);
@@ -1795,7 +1797,7 @@
         };
 
         window.renderSummaryModalContent = function(op, dateVal) {
-            const items = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !i.isOrderBlocked && i.isAvailable !== false);
+            const items = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !window.isItemOrderBlocked(i));
             let groups = {};
             items.forEach(i => { if(!groups[i.supplierId]) groups[i.supplierId] = []; groups[i.supplierId].push(i); });
             
@@ -1834,7 +1836,7 @@
         };
 
         window.confirmSingleSupplierOrder = async function(sId, operator, dateVal) {
-            const items = window.inventoryData.filter(i => String(i.supplierId) === String(sId) && window.getOrderQty(i) > 0 && !i.isOrderBlocked && i.isAvailable !== false);
+            const items = window.inventoryData.filter(i => String(i.supplierId) === String(sId) && window.getOrderQty(i) > 0 && !window.isItemOrderBlocked(i));
             if (items.length === 0) return;
             const sup = window.suppliersData.find(s => String(s.id) === String(sId));
             const nowStr = new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -1856,7 +1858,7 @@
         };
 
         window.confirmAndSaveOrderToHistory = async function(operator) {
-            const items = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !i.isOrderBlocked && i.isAvailable !== false);
+            const items = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !window.isItemOrderBlocked(i));
             if (items.length === 0) return;
             let groups = {}; items.forEach(i => { if(!groups[i.supplierId]) groups[i.supplierId] = []; groups[i.supplierId].push(i); });
             const nowStr = new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -2000,16 +2002,28 @@
             }
         };
 
-        window.toggleBlockOrder = async function(itemId) {
+        window.toggleBlockOrder = async function(itemId, locKey) {
             if (!window.checkAuthGuard()) return;
             if (!window.currentUserProfile || window.currentUserProfile.role !== 'admin') {
                 return window.showAlert("🔒 Solo gli Admin possono bloccare o sbloccare gli ordini di un prodotto.");
             }
             const item = window.inventoryData.find(x => x.id === itemId);
             if (item) {
-                const newBlockedStatus = !item.isOrderBlocked;
-                await updateDoc(doc(db, "inventory", String(itemId)), { isOrderBlocked: newBlockedStatus });
-                window.showAlert(newBlockedStatus ? `⛔ ${item.name} bloccato dagli ordini!` : `✅ ${item.name} sbloccato per gli ordini!`);
+                const curVas = window.isItemOrderBlocked(item, 'vasastan');
+                const curOst = window.isItemOrderBlocked(item, 'ostermalm');
+                const newVas = locKey === 'vasastan' ? !curVas : curVas;
+                const newOst = locKey === 'ostermalm' ? !curOst : curOst;
+
+                await updateDoc(doc(db, "inventory", String(itemId)), {
+                    isOrderBlocked_vasastan: newVas,
+                    isOrderBlocked_ostermalm: newOst,
+                    isOrderBlocked: false,
+                    isAvailable: true
+                });
+
+                const locLabel = locKey === 'ostermalm' ? 'Östermalm' : 'Vasastan';
+                const isNowBlocked = locKey === 'ostermalm' ? newOst : newVas;
+                window.showAlert(isNowBlocked ? `⛔ ${item.name} bloccato per ${locLabel}!` : `✅ ${item.name} sbloccato per ${locLabel}!`);
             }
         };
 
@@ -2028,10 +2042,27 @@
                 const minVas = (item.minQty_vasastan !== undefined && item.minQty_vasastan !== null) ? item.minQty_vasastan : (item.minQty ?? 2);
                 const minOst = (item.minQty_ostermalm !== undefined && item.minQty_ostermalm !== null) ? item.minQty_ostermalm : 2;
 
-                const blockBtnText = item.isOrderBlocked ? '🔓 Sblocca Ordine' : '⛔ Blocca Ordine';
-                const blockBtnStyle = item.isOrderBlocked 
-                    ? 'background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;' 
+                const blockedVas = window.isItemOrderBlocked(item, 'vasastan');
+                const blockedOst = window.isItemOrderBlocked(item, 'ostermalm');
+
+                const btnVasText = blockedVas ? '🔓 Sblocca Vasastan' : '⛔ Blocca Vasastan';
+                const btnVasStyle = blockedVas
+                    ? 'background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;'
                     : 'background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;';
+
+                const btnOstText = blockedOst ? '🔓 Sblocca Östermalm' : '⛔ Blocca Östermalm';
+                const btnOstStyle = blockedOst
+                    ? 'background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;'
+                    : 'background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;';
+
+                let blockedStatusHtml = '';
+                if (blockedVas && blockedOst) {
+                    blockedStatusHtml = `<div style="font-size:11px; font-weight:800; color:#991b1b; margin-top:4px;">⛔ Ordini Bloccati: Vasastan e Östermalm</div>`;
+                } else if (blockedVas) {
+                    blockedStatusHtml = `<div style="font-size:11px; font-weight:800; color:#991b1b; margin-top:4px;">⛔ Ordine Bloccato: Vasastan</div>`;
+                } else if (blockedOst) {
+                    blockedStatusHtml = `<div style="font-size:11px; font-weight:800; color:#991b1b; margin-top:4px;">⛔ Ordine Bloccato: Östermalm</div>`;
+                }
 
                 c.innerHTML += `
                     <div class="card-item">
@@ -2046,11 +2077,12 @@
                             <div class="item-subtext" style="font-weight: 600; color: var(--primary); margin-top: 4px;">
                                 📉 Min: Vasastan ${minVas} ${item.unit} | Östermalm ${minOst} ${item.unit}
                             </div>
-                            ${item.isOrderBlocked ? `<div style="font-size:11px; font-weight:800; color:#991b1b; margin-top:4px;">⛔ Prodotto Bloccato per gli Ordini</div>` : ''}
+                            ${blockedStatusHtml}
                         </div>
                         <div class="action-row-btn">
                             <button class="btn-action-edit" onclick="openAddModal(${item.id})">✏ Modifica</button>
-                            <button style="${blockBtnStyle} padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;" onclick="toggleBlockOrder(${item.id})">${blockBtnText}</button>
+                            <button style="${btnVasStyle} padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;" onclick="toggleBlockOrder(${item.id}, 'vasastan')">${btnVasText}</button>
+                            <button style="${btnOstStyle} padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;" onclick="toggleBlockOrder(${item.id}, 'ostermalm')">${btnOstText}</button>
                             <button class="btn-action-del" onclick="deleteInventoryItem(${item.id})">🗑 Elimina</button>
                         </div>
                     </div>`;
@@ -2110,7 +2142,8 @@
                 const newId = Date.now();
                 await setDoc(doc(db, "inventory", String(newId)), { 
                     id: newId, name, category: cat, supplierId: supId, minQty_vasastan: minVasastan, minQty_ostermalm: minOstermalm, 
-                    orderQty_vasastan: 0, orderQty_ostermalm: 0, unit, price, qty_vasastan: 0, qty_ostermalm: 0, isFavorite: false, isOrderBlocked: false, isAvailable: true 
+                    orderQty_vasastan: 0, orderQty_ostermalm: 0, unit, price, qty_vasastan: 0, qty_ostermalm: 0, 
+                    isFavorite: false, isOrderBlocked_vasastan: false, isOrderBlocked_ostermalm: false, isOrderBlocked: false, isAvailable: true 
                 });
             }
             closeAddModal(); window.showAlert("✅ Prodotto salvato!");
@@ -2415,7 +2448,7 @@
             const isAlcoholCategory = (cat) => (cat === 'Alcolici' || cat === 'Bevande');
 
             // 1. RACCOLTA DATI
-            let aggregatedItems = []; // Array di { name, qty, price, totalCost, category, supplierName, unit }
+            let aggregatedItems = [];
 
             if (periodType === 'stock') {
                 titleDisplay.innerText = `📊 Report Valore Giacenze Attuali (${window.activeLocation || 'Tutte le sedi'})`;
