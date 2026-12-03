@@ -5,6 +5,11 @@
 ====================================================================
 [MAGARI APP - HISTORICAL CHANGELOG REGISTRY & ARCHIVE]
 
+- v4.4.1 STABLE (03/12/2026 - SOTTO-SCORTA PER FORNITORE & ELIMINA ORDINE FORNITORE NEL CARRELLO):
+  1. Sotto-Scorta Automatico Selettivo: aggiunto selettore fornitore dedicato con anteprima live dei prodotti sotto soglia prima dell'aggiunta al carrello (pre-compilato con il filtro fornitore attivo).
+  2. Gestione Carrello per Singolo Fornitore: aggiunto pulsante "🗑️ Elimina Ordine" su ciascun blocco fornitore nel Carrello per svuotare solo l'ordine di quel fornitore, più rimozione rapida singolo articolo (✕).
+  3. Rafforzata la sincronizzazione atomica tra aggiornamenti debounced e operazioni batch sul carrello.
+
 - v4.4.0 STABLE (03/12/2026 - CARRELLO AVANZATO, PERFORMANCE & REPORT CONSUMI REALI):
   1. Nuovo Carrello Ordini: badge interattivo nell'header, barra sticky in basso con articoli/fornitori e totale stimato in SEK, Modale Carrello raggruppata per fornitore con modifica quantità e svuota carrello.
   2. Riempi Sotto-Scorta Automatico: calcolo automatico delle quantità mancanti rispetto al minimo di sede (escludendo i prodotti bloccati).
@@ -55,11 +60,11 @@
     <meta name="apple-mobile-web-app-title" content="Magari Pizzeria">
     
     <!-- Icone Schermata Home & Favicon -->
-    <link rel="manifest" href="manifest.json?v=4.4.0">
-    <link rel="apple-touch-icon" href="logo-square.png?v=4.4.0">
-    <link rel="icon" type="image/png" href="logo-square.png?v=4.4.0">
+    <link rel="manifest" href="manifest.json?v=4.4.1">
+    <link rel="apple-touch-icon" href="logo-square.png?v=4.4.1">
+    <link rel="icon" type="image/png" href="logo-square.png?v=4.4.1">
 
-    <title>Magari v4.4.0 STABLE</title>
+    <title>Magari v4.4.1 STABLE</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -291,7 +296,7 @@
             <div class="drawer-header" style="text-align: center;">
                 <img src="logo-header.png" alt="Magari Logo" style="max-width: 170px; height: auto; margin-bottom: 4px;" onerror="this.style.display='none'; document.getElementById('drawer-text-fallback').style.display='block';">
                 <div id="drawer-text-fallback" class="brand-title" style="display:none; font-size: 24px;">MAGARI</div>
-                <div class="brand-subtitle" style="font-size: 9px; background:#2e7d32;">v4.4.0 STABLE</div>
+                <div class="brand-subtitle" style="font-size: 9px; background:#2e7d32;">v4.4.1 STABLE</div>
             </div>
 
             <!-- USER ACCOUNT BANNER NEL MENU -->
@@ -327,7 +332,7 @@
             <div class="header-brand-text">
                 <img src="logo-header.png" alt="Magari" style="height: 34px; width: auto;" onerror="this.style.display='none'; document.getElementById('header-text-fallback').style.display='block';">
                 <div id="header-text-fallback" class="brand-title" style="display:none;">MAGARI</div>
-                <div class="brand-subtitle" style="background:#2e7d32;">v4.4.0 STABLE</div>
+                <div class="brand-subtitle" style="background:#2e7d32;">v4.4.1 STABLE</div>
             </div>
             <div class="header-right-group">
                 <button id="header-cart-btn" class="header-cart-btn" onclick="openCartModal()" title="Apri Carrello Ordini">🛒 <span id="header-cart-count">0</span></button>
@@ -366,7 +371,7 @@
                     <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">🚚 Consegna:</label>
                     <input type="date" id="order-date-picker" class="date-picker">
                 </div>
-                <button class="btn-autofill" onclick="autoFillLowStockOrders()">⚡ Riempi Sotto-Scorta Automatico</button>
+                <button class="btn-autofill" onclick="openAutoFillModal()">⚡ Riempi Sotto-Scorta Automatico</button>
                 <div style="display: flex; gap: 8px; width: 100%;">
                     <select id="filter-order-category" class="filter-select" onchange="filterOrderItems()">
                         <option value="">📂 Categorie</option>
@@ -570,8 +575,8 @@
                     <div class="faq-question">🛒 3. Come usare il Carrello e Riempi Sotto-Scorta?</div>
                     <div class="faq-answer">
                         1. Seleziona la data di consegna prevista in alto alla pagina <b>Ordini</b>.<br>
-                        2. Usa il tasto <b>"⚡ Riempi Sotto-Scorta Automatico"</b> per caricare in automatico tutti i prodotti sotto il minimo, oppure regola le quantità con <b>+</b> / <b>-</b>.<br>
-                        3. Tocca l'icona <b>🛒</b> in alto o nella barra in basso per aprire il <b>Carrello raggruppato per fornitore</b> e verificare il totale stimato in SEK.<br>
+                        2. Usa il tasto <b>"⚡ Riempi Sotto-Scorta Automatico"</b> per scegliere un <b>singolo fornitore</b> (o tutti) e caricare in automatico tutti i prodotti sotto il minimo, oppure regola le quantità con <b>+</b> / <b>-</b>.<br>
+                        3. Tocca l'icona <b>🛒</b> in alto o nella barra in basso per aprire il <b>Carrello raggruppato per fornitore</b>, verificare il totale stimato in SEK o eliminare l'ordine di un singolo fornitore.<br>
                         4. Clicca su <b>"📋 Riepilogo & Invia"</b> per inviare via <b>WhatsApp</b>, <b>Email</b> o <b>Copiare il testo ordine</b>.
                     </div>
                 </div>
@@ -701,7 +706,7 @@
 
         <!-- FOOTER FIRMA DEVELOPER -->
         <footer style="background:#043927; color:#c8e6c9; text-align:center; padding:16px 14px; font-size:11px; border-top:1px solid #1b5e20; margin-top:auto; width:100%; position:relative; z-index:80;">
-            <div>&copy; 2026 <b>Magari Pizzeria Stockholm</b> - Versione Ufficiale Stabile v4.4.0</div>
+            <div>&copy; 2026 <b>Magari Pizzeria Stockholm</b> - Versione Ufficiale Stabile v4.4.1</div>
             <div style="margin-top:6px; font-size:11px; color:#ffffff;">
                 App sviluppata da <span style="color:#f59e0b; font-weight:bold; background:rgba(0,0,0,0.3); padding:2px 6px; border-radius:4px; border:1px solid rgba(245,158,11,0.3);">Nicolas Cappiello</span>
             </div>
@@ -710,8 +715,24 @@
     </div>
 
     <!-- ====================================================================
-         SEZIONE HTML 4: MODALI UTILITY (CARRELLO, UTENTI, AUTH, VERIFICA, EXCEL, RIEPILOGO, MAGAZZINO, FORNITORI)
+         SEZIONE HTML 4: MODALI UTILITY (SOTTO-SCORTA, CARRELLO, UTENTI, AUTH, VERIFICA, EXCEL, RIEPILOGO, MAGAZZINO, FORNITORI)
          ==================================================================== -->
+
+    <!-- MODALE SOTTO-SCORTA AUTOMATICO PER FORNITORE -->
+    <div class="modal" id="autofill-modal" style="max-width: 460px;">
+        <div class="modal-title">⚡ Riempi Sotto-Scorta Automatico</div>
+        <div class="form-group">
+            <label style="font-weight:bold; color:var(--primary);">🚚 Seleziona Fornitore:</label>
+            <select id="autofill-supplier-select" class="form-control" onchange="updateAutoFillPreview()">
+                <option value="">🚚 Tutti i Fornitori</option>
+            </select>
+        </div>
+        <div id="autofill-preview-box" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font-size:12px; color:#334155; max-height:36vh; overflow-y:auto;"></div>
+        <div class="modal-actions" style="margin-top:14px;">
+            <button class="btn-cancel" onclick="closeAutoFillModal()">Annulla</button>
+            <button id="btn-confirm-autofill" class="btn-save" style="background:#b45309; font-weight:800;" onclick="executeAutoFillLowStockOrders()">⚡ Aggiungi al Carrello</button>
+        </div>
+    </div>
 
     <!-- MODALE CARRELLO ORDINI -->
     <div class="modal" id="cart-modal" style="max-width: 500px;">
@@ -721,8 +742,8 @@
         </div>
         <div id="cart-modal-content" style="display:flex; flex-direction:column; gap:12px; max-height:54vh; overflow-y:auto; padding-right:2px;"></div>
         <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-            <button class="btn-autofill" style="flex:1; padding:9px;" onclick="autoFillLowStockOrders()">⚡ Riempi Sotto-Scorta</button>
-            <button class="btn-danger" style="padding:9px 12px; font-size:12px; font-weight:bold; border-radius:8px;" onclick="clearActiveCart()">🗑️ Svuota</button>
+            <button class="btn-autofill" style="flex:1; padding:9px;" onclick="openAutoFillModal()">⚡ Riempi Sotto-Scorta</button>
+            <button class="btn-danger" style="padding:9px 12px; font-size:12px; font-weight:bold; border-radius:8px;" onclick="clearActiveCart()">🗑️ Svuota Tutto</button>
         </div>
         <div class="modal-actions" style="margin-top:12px;">
             <button class="btn-cancel" onclick="closeCartModal()">Chiudi</button>
@@ -1518,6 +1539,15 @@
             return { qty_vasastan: newQty, lastUpdateBy_vasastan: opName, lastUpdateDate_vasastan: displayStr, lastUpdateRaw_vasastan: nowStr };
         };
 
+        window.clearPendingDebounceForItem = function(id) {
+            const strId = String(id);
+            if (window.pendingDebounceTimers[strId]) {
+                clearTimeout(window.pendingDebounceTimers[strId]);
+                delete window.pendingDebounceTimers[strId];
+            }
+            delete window.pendingLocalOverrides[strId];
+        };
+
         window.queueDebouncedInventoryUpdate = function(id, updateObj) {
             const strId = String(id);
             const item = window.inventoryData.find(x => String(x.id) === strId);
@@ -1634,13 +1664,20 @@
         };
 
         window.populateAllSupplierFilters = function() {
-            ['filter-order-supplier', 'filter-inventory-supplier', 'filter-stock-supplier', 'new-supplier-select'].forEach(id => {
+            ['filter-order-supplier', 'filter-inventory-supplier', 'filter-stock-supplier', 'new-supplier-select', 'autofill-supplier-select'].forEach(id => {
                 const sel = document.getElementById(id); 
                 if (!sel) return;
                 
                 const curr = sel.value; 
 
-                sel.innerHTML = id === 'new-supplier-select' ? '' : '<option value="">🚚 Tutti i Fornitori</option>';
+                if (id === 'new-supplier-select') {
+                    sel.innerHTML = '';
+                } else if (id === 'autofill-supplier-select') {
+                    sel.innerHTML = '<option value="">🚚 Tutti i Fornitori</option>';
+                } else {
+                    sel.innerHTML = '<option value="">🚚 Tutti i Fornitori</option>';
+                }
+
                 window.suppliersData.forEach(s => { 
                     const opt = document.createElement('option'); 
                     opt.value = s.id; 
@@ -1669,11 +1706,14 @@
                 if (document.getElementById('cart-modal')?.classList.contains('active')) {
                     window.renderCartModalContent();
                 }
+                if (document.getElementById('autofill-modal')?.classList.contains('active')) {
+                    window.updateAutoFillPreview();
+                }
             } catch(e){} 
         };
 
         // ====================================================================
-        // SEZIONE 7: CARRELLO ORDINI, RIEMPI SOTTO-SCORTA & BADGE UI
+        // SEZIONE 7: CARRELLO ORDINI, RIEMPI SOTTO-SCORTA PER FORNITORE & BADGE UI
         // ====================================================================
         window.getActiveCartItems = function() {
             return window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !window.isItemOrderBlocked(i));
@@ -1753,15 +1793,16 @@
                     const rowTotal = q * price;
                     supTotal += rowTotal;
                     return `
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dashed #e2e8f0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 0; border-bottom:1px dashed #e2e8f0;">
                             <div style="flex:1; min-width:0;">
                                 <div style="font-size:13px; font-weight:700; color:#1e293b;">${p.name}</div>
                                 <div style="font-size:11px; color:#64748b;">${price.toFixed(2)} SEK/${p.unit} • Sub: <b>${rowTotal.toFixed(2)} SEK</b></div>
                             </div>
                             <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-                                <button class="qty-btn" style="width:28px; height:28px; min-width:28px; font-size:15px;" onclick="updateOrder(${p.id}, -1)">-</button>
-                                <input type="number" class="qty-input" style="width:46px; min-width:46px; padding:4px 2px; font-size:13px;" value="${q}" onchange="setOrder(${p.id}, this.value)">
-                                <button class="qty-btn" style="width:28px; height:28px; min-width:28px; font-size:15px;" onclick="updateOrder(${p.id}, 1)">+</button>
+                                <button class="qty-btn" style="width:26px; height:26px; min-width:26px; font-size:14px;" onclick="updateOrder(${p.id}, -1)">-</button>
+                                <input type="number" class="qty-input" style="width:42px; min-width:42px; padding:4px 2px; font-size:13px;" value="${q}" onchange="setOrder(${p.id}, this.value)">
+                                <button class="qty-btn" style="width:26px; height:26px; min-width:26px; font-size:14px;" onclick="updateOrder(${p.id}, 1)">+</button>
+                                <button onclick="setOrder(${p.id}, 0)" title="Rimuovi articolo" style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; border-radius:6px; width:24px; height:26px; font-size:11px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
                             </div>
                         </div>`;
                 }).join('');
@@ -1770,9 +1811,12 @@
 
                 container.innerHTML += `
                     <div style="background:white; border:1px solid #cbd5e1; border-left:4px solid ${supColor}; border-radius:8px; padding:10px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
-                            <span style="font-weight:800; font-size:14px; color:${supColor};">🚚 ${supName}</span>
-                            <span style="font-size:12px; font-weight:800; color:#334155;">${supTotal.toFixed(2)} SEK</span>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; border-bottom:1px solid #f1f5f9; padding-bottom:6px;">
+                            <div style="min-width:0;">
+                                <div style="font-weight:800; font-size:14px; color:${supColor};">🚚 ${supName}</div>
+                                <div style="font-size:11px; font-weight:800; color:#475569;">Subtotale: ${supTotal.toFixed(2)} SEK</div>
+                            </div>
+                            <button onclick="clearSupplierCart('${sId}')" style="background:#ffebee; color:#c62828; border:1px solid #ffcdd2; padding:5px 8px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0;">🗑️ Elimina Ordine</button>
                         </div>
                         ${rowsHtml}
                     </div>`;
@@ -1781,19 +1825,109 @@
             if (totalBadge) totalBadge.innerText = `${grandTotal.toFixed(2)} SEK`;
         };
 
-        window.autoFillLowStockOrders = async function() {
+        window.clearSupplierCart = async function(supplierId) {
             if (!window.checkAuthGuard()) return;
+            const sup = window.suppliersData.find(s => String(s.id) === String(supplierId));
+            const supName = sup?.name || 'questo fornitore';
+            const items = window.inventoryData.filter(i => String(i.supplierId) === String(supplierId) && window.getOrderQty(i) > 0);
+            if (items.length === 0) return;
+
+            if (!confirm(`Eliminare l'intero ordine di "${supName}" dal carrello?`)) return;
+
+            const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
+            const batch = writeBatch(db);
+            items.forEach(i => {
+                window.clearPendingDebounceForItem(i.id);
+                i[field] = 0;
+                batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
+            });
+
+            await batch.commit();
+            window.refreshAllViews();
+            window.showAlert(`🗑️ Ordine di ${supName} eliminato dal carrello!`);
+        };
+
+        window.openAutoFillModal = function() {
+            if (!window.checkAuthGuard()) return;
+            window.closeAll();
+            window.populateAllSupplierFilters();
+
+            const activeOrderFilter = document.getElementById('filter-order-supplier')?.value || '';
+            const modalSel = document.getElementById('autofill-supplier-select');
+            if (modalSel) {
+                modalSel.value = activeOrderFilter;
+            }
+
+            window.updateAutoFillPreview();
+            document.getElementById('autofill-modal').classList.add('active');
+            document.getElementById('overlay').classList.add('active');
+        };
+
+        window.closeAutoFillModal = function() {
+            document.getElementById('autofill-modal').classList.remove('active');
+            document.getElementById('overlay').classList.remove('active');
+        };
+
+        window.updateAutoFillPreview = function() {
+            const selectedSupId = document.getElementById('autofill-supplier-select')?.value || '';
+            const previewBox = document.getElementById('autofill-preview-box');
+            const confirmBtn = document.getElementById('btn-confirm-autofill');
+            if (!previewBox) return;
+
+            const candidates = window.inventoryData.filter(item => {
+                if (window.isItemOrderBlocked(item)) return false;
+                if (selectedSupId && String(item.supplierId) !== String(selectedSupId)) return false;
+                const qty = window.getQty(item);
+                const min = window.getMin(item);
+                if (qty >= min) return false;
+                const needed = Math.max(1, Math.ceil(min - qty));
+                return window.getOrderQty(item) < needed;
+            }).sort((a, b) => a.name.localeCompare(b.name));
+
+            if (candidates.length === 0) {
+                previewBox.innerHTML = `<div style="text-align:center; padding:10px; color:#64748b; font-weight:600;">✅ Nessun prodotto ordinabile sotto scorta da aggiungere per la selezione corrente.</div>`;
+                if (confirmBtn) {
+                    confirmBtn.disabled = true;
+                    confirmBtn.style.opacity = '0.5';
+                }
+                return;
+            }
+
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.style.opacity = '1';
+            }
+
+            const listHtml = candidates.map(item => {
+                const qty = window.getQty(item);
+                const min = window.getMin(item);
+                const needed = Math.max(1, Math.ceil(min - qty));
+                const sup = window.suppliersData.find(s => String(s.id) === String(item.supplierId));
+                return `<div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px dashed #e2e8f0; gap:6px;">
+                    <span style="font-weight:700; color:#1e293b;">• ${item.name} ${!selectedSupId ? `<span style="font-weight:normal; color:#64748b;">(${sup?.name || 'N/D'})</span>` : ''}</span>
+                    <span style="font-weight:800; color:#b45309; white-space:nowrap;">+${needed} ${item.unit}</span>
+                </div>`;
+            }).join('');
+
+            previewBox.innerHTML = `<div style="font-weight:800; color:var(--primary); margin-bottom:6px;">📦 ${candidates.length} ${candidates.length === 1 ? 'prodotto' : 'prodotti'} sotto scorta da caricare:</div>${listHtml}`;
+        };
+
+        window.executeAutoFillLowStockOrders = async function() {
+            if (!window.checkAuthGuard()) return;
+            const selectedSupId = document.getElementById('autofill-supplier-select')?.value || '';
             const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
             const batch = writeBatch(db);
             let updatedCount = 0;
 
             window.inventoryData.forEach(item => {
                 if (window.isItemOrderBlocked(item)) return;
+                if (selectedSupId && String(item.supplierId) !== String(selectedSupId)) return;
                 const qty = window.getQty(item);
                 const min = window.getMin(item);
                 if (qty < min) {
                     const needed = Math.max(1, Math.ceil(min - qty));
                     if (window.getOrderQty(item) < needed) {
+                        window.clearPendingDebounceForItem(item.id);
                         item[field] = needed;
                         batch.update(doc(db, "inventory", String(item.id)), { [field]: needed });
                         updatedCount++;
@@ -1802,12 +1936,18 @@
             });
 
             if (updatedCount === 0) {
+                closeAutoFillModal();
                 return window.showAlert("✅ Nessun prodotto ordinabile sotto scorta da aggiungere!");
             }
 
             await batch.commit();
+            closeAutoFillModal();
             window.refreshAllViews();
-            window.showAlert(`⚡ Aggiunti/aggiornati ${updatedCount} prodotti sotto scorta nel carrello!`);
+
+            const supName = selectedSupId
+                ? (window.suppliersData.find(s => String(s.id) === String(selectedSupId))?.name || 'fornitore selezionato')
+                : 'tutti i fornitori';
+            window.showAlert(`⚡ Aggiunti ${updatedCount} prodotti sotto scorta per ${supName}!`);
         };
 
         window.clearActiveCart = async function() {
@@ -1819,6 +1959,7 @@
             const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
             const batch = writeBatch(db);
             items.forEach(i => {
+                window.clearPendingDebounceForItem(i.id);
                 i[field] = 0;
                 batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
             });
@@ -2139,6 +2280,7 @@
                 const batch = writeBatch(db);
                 const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
                 unavailInCart.forEach(i => {
+                    window.clearPendingDebounceForItem(i.id);
                     i[field] = 0;
                     batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
                 });
@@ -2224,6 +2366,7 @@
 
             const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
             items.forEach(i => {
+                window.clearPendingDebounceForItem(i.id);
                 i[field] = 0;
                 batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
             });
@@ -2252,6 +2395,7 @@
 
             const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
             items.forEach(i => {
+                window.clearPendingDebounceForItem(i.id);
                 i[field] = 0;
                 batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
             });
@@ -2315,6 +2459,7 @@
                 if (receivedQty > 0) {
                     let invItem = window.inventoryData.find(x => x.id === it.id || x.name.toLowerCase() === it.name.toLowerCase());
                     if (invItem) {
+                        window.clearPendingDebounceForItem(invItem.id);
                         const newQty = window.getQty(invItem) + receivedQty;
                         batch.update(doc(db, "inventory", String(invItem.id)), window.getStockUpdatesObj(newQty, opName));
                     }
@@ -2352,6 +2497,7 @@
                     skippedNames.push(`${invItem.name} (bloccato)`);
                     return;
                 }
+                window.clearPendingDebounceForItem(invItem.id);
                 const newOrderQty = window.getOrderQty(invItem) + (parseFloat(it.qty) || 0);
                 invItem[field] = newOrderQty;
                 batch.update(doc(db, "inventory", String(invItem.id)), { [field]: newOrderQty });
@@ -2896,7 +3042,6 @@
             if (itemObj.receivedQty !== undefined && itemObj.receivedQty !== null) {
                 return parseFloat(itemObj.receivedQty) || 0;
             }
-            // Retrocompatibilità con ordini verificati prima della v4.4.0 tramite verificationDetails
             if (historyEntry.verificationDetails && typeof historyEntry.verificationDetails === 'string') {
                 const prefix = `${itemObj.name}: attesi `;
                 const parts = historyEntry.verificationDetails.split(' | ');
@@ -3176,6 +3321,7 @@
             if (confirm(`Azzerare giacenze per la sede attiva (${key})?`)) {
                 const batch = writeBatch(db);
                 window.inventoryData.forEach(i => {
+                    window.clearPendingDebounceForItem(i.id);
                     const ref = doc(db, "inventory", String(i.id));
                     if (key === 'ostermalm') batch.update(ref, { qty_ostermalm: 0 });
                     else batch.update(ref, { qty_vasastan: 0 });
@@ -3207,7 +3353,10 @@
             if (!window.checkAuthGuard()) return;
             if (confirm("RESET TOTALE DATABASE PRODUZIONE? Questa azione elimina tutti i dati sul database ufficiale.")) {
                 const batch = writeBatch(db);
-                window.inventoryData.forEach(i => batch.delete(doc(db, "inventory", String(i.id))));
+                window.inventoryData.forEach(i => {
+                    window.clearPendingDebounceForItem(i.id);
+                    batch.delete(doc(db, "inventory", String(i.id)));
+                });
                 window.orderHistoryData.forEach(h => batch.delete(doc(db, "history", String(h.id))));
                 window.bugReportsData.forEach(b => batch.delete(doc(db, "bugReports", String(b.id))));
                 window.suppliersData.forEach(s => batch.delete(doc(db, "suppliers", String(s.id))));
