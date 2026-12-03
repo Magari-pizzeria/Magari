@@ -5,6 +5,14 @@
 ====================================================================
 [MAGARI APP - HISTORICAL CHANGELOG REGISTRY & ARCHIVE]
 
+- v4.4.0 STABLE (03/12/2026 - CARRELLO AVANZATO, PERFORMANCE & REPORT CONSUMI REALI):
+  1. Nuovo Carrello Ordini: badge interattivo nell'header, barra sticky in basso con articoli/fornitori e totale stimato in SEK, Modale Carrello raggruppata per fornitore con modifica quantità e svuota carrello.
+  2. Riempi Sotto-Scorta Automatico: calcolo automatico delle quantità mancanti rispetto al minimo di sede (escludendo i prodotti bloccati).
+  3. Riordina dallo Storico (🔁 Riordina) e Copia Testo Ordine (📋 Copia Testo) per singolo fornitore e cumulativo.
+  4. Note Operative sui prodotti in Magazzino, visualizzate in Ordini, Scorte e Magazzino.
+  5. Report Consumi Reali: basato solo sugli ordini Verificati e sulle quantità effettivamente ricevute, con avviso in caso di ordini "Da Controllare" nel periodo.
+  6. Ottimizzazione Performance: lazy render delle sezioni, debounce Firestore su quantità, caricamento on-demand di SheetJS (Excel), limit(40) sullo Storico e pulsante "Riprendi Ultima Sede".
+
 - v4.3.5 STABLE (03/12/2026 - BLOCCO ORDINI SEPARATO PER SEDE):
   1. Separato il blocco ordini per ciascuna sede (Vasastan e Östermalm) tramite i flag isolati isOrderBlocked_vasastan e isOrderBlocked_ostermalm.
   2. Rimossa la gestione dello stato "Non Disponibile dal Fornitore" (isAvailable) e la relativa scritta nella sezione Ordini.
@@ -47,18 +55,20 @@
     <meta name="apple-mobile-web-app-title" content="Magari Pizzeria">
     
     <!-- Icone Schermata Home & Favicon -->
-    <link rel="manifest" href="manifest.json?v=4.3.5">
-    <link rel="apple-touch-icon" href="logo-square.png?v=4.3.5">
-    <link rel="icon" type="image/png" href="logo-square.png?v=4.3.5">
+    <link rel="manifest" href="manifest.json?v=4.4.0">
+    <link rel="apple-touch-icon" href="logo-square.png?v=4.4.0">
+    <link rel="icon" type="image/png" href="logo-square.png?v=4.4.0">
 
-    <title>Magari v4.3.5 STABLE</title>
+    <title>Magari v4.4.0 STABLE</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style>
+        /* ====================================================================
+           SEZIONE CSS 1: VARIABILI & LAYOUT BASE
+           ==================================================================== */
         :root {
             --primary: #043927; 
             --primary-dark: #022418;
@@ -80,12 +90,18 @@
 
         .app-container { width: 100%; max-width: 430px; min-height: 100vh; background-color: var(--bg); position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; transition: max-width 0.3s ease; overflow-x: hidden; }
         
-        .header { background-color: var(--primary); color: white; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
-        .menu-btn { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
-        .header-brand-text { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        /* ====================================================================
+           SEZIONE CSS 2: HEADER, BADGE CARRELLO & TOP BAR
+           ==================================================================== */
+        .header { background-color: var(--primary); color: white; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 6px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+        .menu-btn { background: none; border: none; color: white; font-size: 24px; cursor: pointer; flex-shrink: 0; }
+        .header-brand-text { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; flex: 1; min-width: 0; }
         .brand-title { font-family: 'Cinzel', 'Times New Roman', serif; font-size: 20px; font-weight: 700; color: #ffffff; letter-spacing: 2px; line-height: 1; text-transform: uppercase; }
         .brand-subtitle { font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 8px; font-weight: 700; color: #ffffff; letter-spacing: 1px; margin-top: 3px; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; }
-        .page-badge { font-size: 11px; background: rgba(0, 0, 0, 0.25); color: #fff; padding: 4px 8px; border-radius: 6px; font-weight: 600; }
+        .header-right-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .header-cart-btn { background: #b45309; color: #ffffff; border: 1px solid #fbbf24; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .header-cart-btn.has-items { background: #d97706; }
+        .page-badge { font-size: 11px; background: rgba(0, 0, 0, 0.25); color: #fff; padding: 4px 8px; border-radius: 6px; font-weight: 600; white-space: nowrap; }
 
         .top-bar-container { padding: 12px 16px; background-color: rgba(255, 255, 255, 0.92); backdrop-filter: blur(5px); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; width: 100%; }
         .top-bar-container div { min-width: 0; }
@@ -98,6 +114,7 @@
         
         .add-btn { background-color: var(--primary); color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
         .btn-excel { background-color: var(--excel-green); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; box-shadow: 0 2px 6px rgba(16, 124, 65, 0.3); }
+        .btn-autofill { background: linear-gradient(135deg, #b45309, #d97706); color: white; border: none; padding: 9px 12px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; box-shadow: 0 2px 5px rgba(180, 83, 9, 0.25); }
         .reset-btn { background-color: #fff3f0; color: var(--danger); border: 1px solid var(--danger); padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; width: 100%; }
 
         .star-toggle-btn { 
@@ -125,9 +142,12 @@
 
         .location-active-banner { background: #e8f5e9; border-bottom: 1px solid #c8e6c9; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; color: #2e7d32; }
 
+        /* ====================================================================
+           SEZIONE CSS 3: VISTE, CARD PRODOTTI & CONTROLLI QUANTITÀ
+           ==================================================================== */
         .view-section { display: none; flex-direction: column; flex: 1; padding-bottom: 20px; position: relative; width: 100%; }
         .view-section.active { display: flex; }
-        #view-ordini { padding-bottom: 140px; }
+        #view-ordini { padding-bottom: 155px; }
 
         .page-lock-banner { position: absolute; top: 0; left: 0; width: 100%; height: 100%; min-height: 100vh; background-color: rgba(244, 246, 248, 0.98); backdrop-filter: blur(8px); z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 80px 20px 20px 20px; text-align: center; }
         .page-lock-box { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); width: 100%; max-width: 320px; border: 1px solid var(--border); }
@@ -145,6 +165,7 @@
         .item-name-box { padding: 10px 12px; border-radius: 6px; display: flex; flex-direction: column; gap: 4px; border-left-width: 4px; border-left-style: solid; background: #ffffff; }
         .item-name { font-size: 17px; font-weight: 800; color: #111111; line-height: 1.25; display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
         .item-subtext { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+        .item-notes-box { font-size: 11px; font-weight: 600; color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; padding: 4px 8px; border-radius: 5px; margin-top: 4px; line-height: 1.3; }
 
         .stock-warning-badge { display: inline-flex; align-items: center; font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 6px; margin-top: 6px; line-height: 1.3; }
         .stock-warning-badge.alert { background-color: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
@@ -168,11 +189,15 @@
         .action-row-btn { display: flex; gap: 8px; margin-top: 6px; border-top: 1px solid #f0f0f0; padding-top: 8px; flex-wrap: wrap; }
         .btn-action-edit { background: #e3f2fd; color: #0d47a1; border: 1px solid #bbdefb; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
         .btn-action-del { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .btn-action-reorder { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
 
         .faq-item-box { background: white; border-radius: 8px; border: 1px solid var(--border); padding: 12px; margin-bottom: 10px; }
         .faq-question { font-size: 14px; font-weight: 800; color: var(--primary); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
         .faq-answer { font-size: 13px; color: #334155; line-height: 1.4; }
 
+        /* ====================================================================
+           SEZIONE CSS 4: DRAWER MENU, MODALI, TOAST & STICKY CARRELLO
+           ==================================================================== */
         .drawer { position: absolute; top: 0; left: -280px; width: 280px; height: 100%; min-height: 100vh; background-color: #faf8f5; box-shadow: 4px 0 15px rgba(0,0,0,0.15); transition: left 0.3s ease; z-index: 2000; padding: 20px; overflow-y: auto; border-right: 1px solid #e6e2d8; }
         .drawer.open { left: 0; }
         .drawer-header { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 16px; border-bottom: 1px solid #1b4332; background-color: var(--primary); border-radius: 10px; padding: 16px 12px; }
@@ -215,8 +240,11 @@
         }
         .toast-notification.show { display: block; }
 
-        .sticky-checkout-container { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; padding: 10px 16px 14px 16px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); border-top: 1px solid var(--border); z-index: 100; }
-        .btn-checkout { width: 100%; background-color: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
+        .sticky-checkout-container { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; padding: 10px 14px 14px 14px; background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(8px); border-top: 2px solid var(--primary); z-index: 100; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); }
+        .sticky-cart-info-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: var(--primary); margin-bottom: 8px; background: #f0f7f4; padding: 5px 10px; border-radius: 6px; border: 1px solid #c8e6c9; }
+        .sticky-cart-buttons-row { display: flex; gap: 8px; width: 100%; }
+        .btn-open-cart { flex: 1; background-color: #b45309; color: white; border: none; padding: 11px 8px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; }
+        .btn-checkout { flex: 1.3; background-color: var(--primary); color: white; border: none; padding: 11px 10px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; }
 
         .settings-card { background: white; border-radius: 10px; padding: 16px; margin: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 10px; }
         .history-card { background: white; border-radius: 8px; border: 1px solid var(--border); padding: 12px; margin-bottom: 10px; position: relative; }
@@ -235,12 +263,17 @@
     <div id="toast-notification" class="toast-notification"></div>
     <div id="realtime-user-toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 8px;"></div>
 
-    <!-- SELEZIONE SEDE GUARD -->
+    <!-- ====================================================================
+         SEZIONE HTML 1: SELEZIONE SEDE GUARD (CON RIPRENDI ULTIMA SEDE)
+         ==================================================================== -->
     <div class="page-lock-banner" id="location-guard-banner" style="display: flex; position: fixed; z-index: 3000; padding-top: 100px;">
         <div class="page-lock-box" style="max-width: 340px;">
             <div style="font-size: 32px; margin-bottom: 8px;">📍</div>
             <h3 style="margin-bottom: 6px; color: var(--primary);">Seleziona la Sede</h3>
             <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">Seleziona il locale in cui ti trovi per caricare le giacenze e il carrello corretti.</p>
+            <div id="last-location-resume-box" style="display: none; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed #cbd5e1;">
+                <button id="btn-resume-last-location" class="btn-save" style="width: 100%; padding: 12px; font-size: 14px; background-color: #b45309; box-shadow: 0 3px 10px rgba(180, 83, 9, 0.3);">⚡ Riprendi Ultima Sede</button>
+            </div>
             <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
                 <button class="btn-save" style="padding: 12px; font-size: 14px; background-color: #043927;" onclick="setActiveLocation('Vasastan (Sankt Eriksgatan 110)')">📍 Vasastan<br><span style="font-size:10px; opacity:0.8;">Sankt Eriksgatan 110</span></button>
                 <button class="btn-save" style="padding: 12px; font-size: 14px; background-color: #1b5e20;" onclick="setActiveLocation('Östermalm (Styrmansgatan 52)')">📍 Östermalm<br><span style="font-size:10px; opacity:0.8;">Styrmansgatan 52</span></button>
@@ -251,15 +284,17 @@
     <div class="app-container">
         <div class="overlay" id="overlay" onclick="closeAll()"></div>
 
-        <!-- DRAWER MENU -->
+        <!-- ====================================================================
+             SEZIONE HTML 2: DRAWER MENU & HEADER
+             ==================================================================== -->
         <div class="drawer" id="drawer">
             <div class="drawer-header" style="text-align: center;">
                 <img src="logo-header.png" alt="Magari Logo" style="max-width: 170px; height: auto; margin-bottom: 4px;" onerror="this.style.display='none'; document.getElementById('drawer-text-fallback').style.display='block';">
                 <div id="drawer-text-fallback" class="brand-title" style="display:none; font-size: 24px;">MAGARI</div>
-                <div class="brand-subtitle" style="font-size: 9px; background:#2e7d32;">v4.3.5 STABLE</div>
+                <div class="brand-subtitle" style="font-size: 9px; background:#2e7d32;">v4.4.0 STABLE</div>
             </div>
 
-            <!-- USER ACCOUNT BANNER NELLO MENU -->
+            <!-- USER ACCOUNT BANNER NEL MENU -->
             <div id="drawer-user-box" style="background:#f1f5f9; padding:10px; border-radius:8px; margin-bottom:12px; text-align:center; border:1px solid #cbd5e1;">
                 <div id="user-status-text" style="font-size:12px; font-weight:bold; color:var(--primary);">👁️ Modalità Lettura (Guest)</div>
                 <button id="btn-auth-action" onclick="openAuthModal()" class="btn-save" style="width:100%; margin-top:6px; padding:6px; font-size:12px; background:#2563eb;">🔑 Accedi / Registrati</button>
@@ -292,9 +327,12 @@
             <div class="header-brand-text">
                 <img src="logo-header.png" alt="Magari" style="height: 34px; width: auto;" onerror="this.style.display='none'; document.getElementById('header-text-fallback').style.display='block';">
                 <div id="header-text-fallback" class="brand-title" style="display:none;">MAGARI</div>
-                <div class="brand-subtitle" style="background:#2e7d32;">v4.3.5 STABLE</div>
+                <div class="brand-subtitle" style="background:#2e7d32;">v4.4.0 STABLE</div>
             </div>
-            <div class="page-badge" id="page-title">Ordini</div>
+            <div class="header-right-group">
+                <button id="header-cart-btn" class="header-cart-btn" onclick="openCartModal()" title="Apri Carrello Ordini">🛒 <span id="header-cart-count">0</span></button>
+                <div class="page-badge" id="page-title">Ordini</div>
+            </div>
         </div>
 
         <!-- BANNER AVVISI STAFF -->
@@ -314,6 +352,10 @@
             <button onclick="promptChangeLocation()" style="background: white; border: 1px solid #2e7d32; color: #2e7d32; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">Cambia Sede</button>
         </div>
 
+        <!-- ====================================================================
+             SEZIONE HTML 3: VISTE PRINCIPALI (ORDINI, SCORTE, STORICO, MAGAZZINO, FORNITORI, REPORT, FAQ, BUG, IMPOSTAZIONI)
+             ==================================================================== -->
+
         <!-- 1. ORDINI -->
         <div id="view-ordini" class="view-section active">
             <div class="top-bar-container">
@@ -324,6 +366,7 @@
                     <label style="font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">🚚 Consegna:</label>
                     <input type="date" id="order-date-picker" class="date-picker">
                 </div>
+                <button class="btn-autofill" onclick="autoFillLowStockOrders()">⚡ Riempi Sotto-Scorta Automatico</button>
                 <div style="display: flex; gap: 8px; width: 100%;">
                     <select id="filter-order-category" class="filter-select" onchange="filterOrderItems()">
                         <option value="">📂 Categorie</option>
@@ -350,7 +393,13 @@
                 <div class="search-row"><input type="text" id="search-order-input" class="search-input" placeholder="Cerca prodotto da ordinare..." oninput="filterOrderItems()"></div>
             </div>
             <div class="content-list" id="order-list"></div>
-            <div class="sticky-checkout-container"><button class="btn-checkout" onclick="generateOrderSummary()">📋 Genera Riepilogo Ordine</button></div>
+            <div class="sticky-checkout-container">
+                <div class="sticky-cart-info-bar" id="sticky-cart-summary-text">🛒 Carrello vuoto • Totale stimato: 0.00 SEK</div>
+                <div class="sticky-cart-buttons-row">
+                    <button class="btn-open-cart" onclick="openCartModal()">🛒 Carrello</button>
+                    <button class="btn-checkout" onclick="generateOrderSummary()">📋 Riepilogo & Invia</button>
+                </div>
+            </div>
         </div>
 
         <!-- 2. SCORTE -->
@@ -398,7 +447,7 @@
             <div class="top-bar-container">
                 <button class="reset-btn" onclick="executeClearHistoryGuard()">🔒 🗑️ Svuota Tutto lo Storico Ordini</button>
                 <div style="font-size:12px; font-weight:700; color:var(--primary); background:#e8f5e9; padding:6px 10px; border-radius:6px; border:1px solid #c8e6c9;">
-                    📍 Ordini visualizzati per la Sede Attiva
+                    📍 Ultimi 40 ordini visualizzati per la Sede Attiva
                 </div>
                 <input type="text" id="search-history-input" class="search-input" placeholder="Cerca nello storico..." oninput="filterHistoryItems()">
             </div>
@@ -412,7 +461,7 @@
             </div>
             <div class="top-bar-container">
                 <div style="font-size:11px; background:#fff3cd; color:#856404; padding:6px 10px; border-radius:6px; font-weight:600;">
-                    ⭐ <b>Gestione Preferiti & Blocco Ordini per Sede:</b> Gestisci i preferiti e usa i tasti <b>"⛔ Blocca Vasastan"</b> / <b>"⛔ Blocca Östermalm"</b> per bloccare l'ordinazione di un prodotto nella singola sede.
+                    ⭐ <b>Gestione Preferiti & Blocco Ordini per Sede:</b> Gestisci i preferiti, le note operative e usa i tasti <b>"⛔ Blocca Vasastan"</b> / <b>"⛔ Blocca Östermalm"</b> per bloccare l'ordinazione di un prodotto nella singola sede.
                 </div>
                 <div style="display: flex; gap: 8px; width: 100%;">
                     <select id="filter-inventory-category" class="filter-select" onchange="filterItems()">
@@ -450,16 +499,19 @@
             <div class="content-list" id="suppliers-list"></div>
         </div>
 
-        <!-- 6. REPORT CONSUMI (SOLO ADMIN - v4.3.4 AVANZATO) -->
+        <!-- 6. REPORT CONSUMI (SOLO ADMIN - REPORT CONSUMI REALI) -->
         <div id="view-sprechi" class="view-section">
             <div class="page-lock-banner" id="lock-banner-sprechi">
                 <div class="page-lock-box"><div style="font-size: 32px; margin-bottom: 8px;">🔒</div><h3 style="margin-bottom: 6px;">Sezione Riservata Admin</h3><p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">Effettua il Login con account Admin per accedere.</p><button class="btn-save" onclick="openAuthModal()">Accedi come Admin</button></div>
             </div>
             <div class="top-bar-container">
+                <div style="font-size:11px; background:#e8f5e9; color:#1b5e20; padding:6px 10px; border-radius:6px; font-weight:600; border:1px solid #c8e6c9;">
+                    ✅ <b>Consumi Reali:</b> I report storici considerano solo gli ordini <b>Verificati</b> e le quantità <b>effettivamente ricevute</b>.
+                </div>
                 <div class="form-group">
                     <label>Periodo Report:</label>
                     <select id="report-period-type" class="form-control" onchange="toggleReportPeriodInputs()">
-                        <option value="total">Totale Storico Ordini</option>
+                        <option value="total">Totale Storico Ordini Verificati</option>
                         <option value="month" selected>Mese Specifico</option>
                         <option value="stock">Giacenze Attuali</option>
                     </select>
@@ -479,6 +531,7 @@
             </div>
 
             <div id="report-results-container" style="display:none; padding:16px;">
+                <div id="report-unchecked-warning" style="display:none; background:#fffbeb; border:1px solid #f59e0b; border-left:5px solid #d97706; color:#92400e; padding:10px 12px; border-radius:8px; font-size:12px; font-weight:700; margin-bottom:12px;"></div>
                 <h3 id="report-title-display" style="font-size:15px; font-weight:800; margin-bottom:12px; color:var(--primary); background:white; padding:10px; border-radius:8px; border:1px solid #cbd5e1;"></h3>
                 
                 <!-- CONTENITORE DINAMICO REPORT -->
@@ -499,7 +552,7 @@
                 <div class="faq-item-box">
                     <div class="faq-question">📍 1. Come cambiare la Sede attiva?</div>
                     <div class="faq-answer">
-                        In cima alla schermata o nel banner verde in alto è indicato il locale attivo (<b>Vasastan</b> o <b>Östermalm</b>). Clicca su <b>"Cambia Sede"</b> per switchare. Le giacenze, i minimi scorta e il carrello sono <b>isolati per ciascun locale</b>.
+                        In cima alla schermata o nel banner verde in alto è indicato il locale attivo (<b>Vasastan</b> o <b>Östermalm</b>). All'avvio puoi usare <b>"⚡ Riprendi Ultima Sede"</b> oppure cliccare su <b>"Cambia Sede"</b> per switchare. Le giacenze, i minimi scorta e il carrello sono <b>isolati per ciascun locale</b>.
                     </div>
                 </div>
 
@@ -514,30 +567,30 @@
                 </div>
 
                 <div class="faq-item-box">
-                    <div class="faq-question">🛒 3. Come creare ed inviare un Ordine Fornitori?</div>
+                    <div class="faq-question">🛒 3. Come usare il Carrello e Riempi Sotto-Scorta?</div>
                     <div class="faq-answer">
                         1. Seleziona la data di consegna prevista in alto alla pagina <b>Ordini</b>.<br>
-                        2. Regola le quantità dei prodotti da ordinare usando i tasti <b>+</b> / <b>-</b>.<br>
-                        3. Clicca in basso su <b>"📋 Genera Riepilogo Ordine"</b>.<br>
-                        4. Dalla finestra potrai inviare la lista via <b>WhatsApp</b> o <b>Email</b> al singolo fornitore, oppure confermare l'ordine per salvarlo nello storico.
+                        2. Usa il tasto <b>"⚡ Riempi Sotto-Scorta Automatico"</b> per caricare in automatico tutti i prodotti sotto il minimo, oppure regola le quantità con <b>+</b> / <b>-</b>.<br>
+                        3. Tocca l'icona <b>🛒</b> in alto o nella barra in basso per aprire il <b>Carrello raggruppato per fornitore</b> e verificare il totale stimato in SEK.<br>
+                        4. Clicca su <b>"📋 Riepilogo & Invia"</b> per inviare via <b>WhatsApp</b>, <b>Email</b> o <b>Copiare il testo ordine</b>.
                     </div>
                 </div>
 
                 <div class="faq-item-box">
-                    <div class="faq-question">✍️ 4. Come verificare una Consegna arrivata e stornare la Scorta?</div>
+                    <div class="faq-question">✍️ 4. Come verificare una Consegna e Riordinare dallo Storico?</div>
                     <div class="faq-answer">
                         Quando la merce arriva in pizzeria:<br>
                         1. Vai nella sezione <b>📜 Storico Ordini</b>.<br>
-                        2. Trova l'ordine con il bollino rosso ⚠️ <i>Da Controllare</i>.<br>
-                        3. Clicca su <b>"✍️ Verifica & Storna"</b>.<br>
-                        4. Controlla le unità arrivate, modifica la quantità se ci sono ammanchi o merci danneggiate e conferma. L'app accrediterà in automatico le quantità nelle giacenze del locale.
+                        2. Trova l'ordine con il bollino rosso ⚠️ <i>Da Controllare</i> e clicca su <b>"✍️ Verifica & Storna"</b>.<br>
+                        3. Inserisci le quantità <b>effettivamente ricevute</b> e conferma: le scorte verranno accreditate e il Report Consumi registrerà la spesa reale.<br>
+                        4. Puoi anche cliccare su <b>"🔁 Riordina"</b> per ricaricare nel carrello gli articoli di un ordine passato.
                     </div>
                 </div>
 
                 <div class="faq-item-box">
                     <div class="faq-question">📦 5. Come aggiornare le Giacenze in Magazzino?</div>
                     <div class="faq-answer">
-                        Nella sezione <b>📦 Scorte (Giacenze)</b> puoi modificare manualmente la quantità disponibile in frigo/magazzino. L'app registrerà in automatico <b>chi ha effettuato la modifica e a che ora</b>, mostrando il dato nella scheda del prodotto.
+                        Nella sezione <b>📦 Scorte (Giacenze)</b> puoi modificare manualmente la quantità disponibile in frigo/magazzino. L'app registrerà in automatico <b>chi ha effettuato la modifica e a che ora</b>, mostrando anche eventuali <b>Note Operative</b> impostate dall'Admin.
                     </div>
                 </div>
 
@@ -584,9 +637,9 @@
                 </div>
 
                 <div class="faq-item-box">
-                    <div class="faq-question">🍷 12. Come funziona la suddivisione per Categoria e Fornitore nei Report?</div>
+                    <div class="faq-question">🍷 12. Come funziona il Report Consumi Reali?</div>
                     <div class="faq-answer">
-                        Nel menu Report Consumi puoi alternare la vista tra <b>📂 Per Categoria</b> (con totali distinti per Food, Beverage e subtotali per ogni singola categoria) e <b>🚚 Per Fornitore</b> (con la spesa totale calcolata per ogni singola azienda fornitrice).
+                        Nel menu Report Consumi i totali storici sono calcolati <b>solo sugli ordini Verificati e sulle quantità effettivamente ricevute</b>. Puoi alternare la vista tra <b>📂 Per Categoria</b> (Food vs Beverage) e <b>🚚 Per Fornitore</b>.
                     </div>
                 </div>
             </div>
@@ -648,7 +701,7 @@
 
         <!-- FOOTER FIRMA DEVELOPER -->
         <footer style="background:#043927; color:#c8e6c9; text-align:center; padding:16px 14px; font-size:11px; border-top:1px solid #1b5e20; margin-top:auto; width:100%; position:relative; z-index:80;">
-            <div>&copy; 2026 <b>Magari Pizzeria Stockholm</b> - Versione Ufficiale Stabile v4.3.5</div>
+            <div>&copy; 2026 <b>Magari Pizzeria Stockholm</b> - Versione Ufficiale Stabile v4.4.0</div>
             <div style="margin-top:6px; font-size:11px; color:#ffffff;">
                 App sviluppata da <span style="color:#f59e0b; font-weight:bold; background:rgba(0,0,0,0.3); padding:2px 6px; border-radius:4px; border:1px solid rgba(245,158,11,0.3);">Nicolas Cappiello</span>
             </div>
@@ -656,7 +709,28 @@
 
     </div>
 
-    <!-- MODALI UTILITY -->
+    <!-- ====================================================================
+         SEZIONE HTML 4: MODALI UTILITY (CARRELLO, UTENTI, AUTH, VERIFICA, EXCEL, RIEPILOGO, MAGAZZINO, FORNITORI)
+         ==================================================================== -->
+
+    <!-- MODALE CARRELLO ORDINI -->
+    <div class="modal" id="cart-modal" style="max-width: 500px;">
+        <div class="modal-title" style="display:flex; justify-content:space-between; align-items:center;">
+            <span>🛒 Carrello Ordini Sede Attiva</span>
+            <span id="cart-modal-total-badge" style="font-size:13px; background:#043927; color:white; padding:3px 8px; border-radius:6px;">0.00 SEK</span>
+        </div>
+        <div id="cart-modal-content" style="display:flex; flex-direction:column; gap:12px; max-height:54vh; overflow-y:auto; padding-right:2px;"></div>
+        <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+            <button class="btn-autofill" style="flex:1; padding:9px;" onclick="autoFillLowStockOrders()">⚡ Riempi Sotto-Scorta</button>
+            <button class="btn-danger" style="padding:9px 12px; font-size:12px; font-weight:bold; border-radius:8px;" onclick="clearActiveCart()">🗑️ Svuota</button>
+        </div>
+        <div class="modal-actions" style="margin-top:12px;">
+            <button class="btn-cancel" onclick="closeCartModal()">Chiudi</button>
+            <button class="btn-save" style="background:#043927; font-weight:800;" onclick="closeCartModal(); generateOrderSummary();">📋 Procedi all'Invio</button>
+        </div>
+    </div>
+
+    <!-- MODALE GESTIONE UTENTE -->
     <div class="modal" id="user-edit-modal">
         <div class="modal-title" id="user-modal-title">👤 Operatore</div>
         <input type="hidden" id="edit-user-uid">
@@ -742,26 +816,30 @@
         </div>
     </div>
 
+    <!-- MODALE VERIFICA CONSEGNA -->
     <div class="modal" id="verify-delivery-modal" style="max-width: 520px;">
         <div class="modal-title">✍️ Verifica Consegna & Storno Giacenze</div>
-        <div style="font-size: 13px; color: #555; margin-bottom: 10px;">Inserisci le quantità effettivamente ricevute per accreditarle in giacenza.</div>
+        <div style="font-size: 13px; color: #555; margin-bottom: 10px;">Inserisci le quantità effettivamente ricevute per accreditarle in giacenza e registrarle nei consumi reali.</div>
         <div id="verify-items-checklist-container" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto; margin-bottom:12px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #e2e8f0;"></div>
         <div class="form-group"><label style="font-weight:bold; color:var(--primary);">📝 Note / Messaggio (Opzionale):</label><input type="text" id="verify-note-input" class="form-control" placeholder="es. Arrivate tutte le unità..."></div>
         <div class="modal-actions"><button class="btn-cancel" onclick="closeVerifyDeliveryModal()">Annulla</button><button class="btn-save" onclick="submitDeliveryVerification()" style="background:#1b5e20;">✅ Conferma e Storna</button></div>
     </div>
 
+    <!-- MODALE EXPORT EXCEL -->
     <div class="modal" id="export-excel-modal">
         <div class="modal-title">📊 Export Inventory (English Excel)</div>
         <div class="form-group"><label>Tipologia Report:</label><select id="export-type-select" class="form-control"><option value="food">🍕 Food & Supplies</option><option value="alcohol">🍷 Alcohol & Beverages</option><option value="all">📦 Full Inventory (Entrambi i Fogli)</option></select></div>
         <div class="modal-actions"><button class="btn-cancel" onclick="closeExportExcelModal()">Annulla</button><button class="btn-save" style="background-color: var(--excel-green);" onclick="generateAndExportExcel()">Download Excel</button></div>
     </div>
 
+    <!-- MODALE RIEPILOGO ORDINE -->
     <div class="modal" id="summary-modal">
         <div class="modal-title">📋 Riepilogo Ordine Generato</div>
         <div id="summary-content"></div>
         <div class="modal-actions" style="margin-top:14px;"><button class="btn-cancel" onclick="closeSummaryModal()">Chiudi</button></div>
     </div>
 
+    <!-- MODALE PRODOTTO MAGAZZINO (CON NOTE OPERATIVE) -->
     <div class="modal" id="add-modal">
         <div class="modal-title" id="item-modal-title">Prodotto</div>
         <input type="hidden" id="edit-item-id">
@@ -776,6 +854,7 @@
             <div class="form-group" style="flex:1;"><label>Prezzo (SEK)</label><input type="number" step="0.01" id="new-price" class="form-control" value="0"></div>
             <div class="form-group" style="flex:1;"><label>Unità</label><select id="new-unit" class="form-control"><option value="Bottiglie">Bottiglie</option><option value="Unità">Unità</option><option value="Kg">Kg</option><option value="Litri">Litri</option><option value="Cartoni">Cartoni</option></select></div>
         </div>
+        <div class="form-group"><label>📝 Note Operative (Opzionale)</label><input type="text" id="new-notes" class="form-control" placeholder="es. Controllare scadenza, cartone da 6 pz..."></div>
         <div class="modal-actions"><button class="btn-cancel" onclick="closeAddModal()">Annulla</button><button class="btn-save" onclick="saveInventoryItem()">Salva</button></div>
     </div>
 
@@ -801,8 +880,11 @@
         <div class="form-group"><label>Email</label><input type="email" id="supp-email" class="form-control"></div>
         <div class="modal-actions"><button class="btn-cancel" onclick="closeAddSupplierModal()">Annulla</button><button class="btn-save" onclick="saveSupplier()">Salva</button></div>
     </div>
+
     <script type="module">
-        // 1. DEREGISTRAZIONE DIRETTA DEI SERVICE WORKER PER INVALIDARE VECCHIE COPIE IN CACHE
+        // ====================================================================
+        // SEZIONE 1: SERVICE WORKER CLEANUP & INIZIALIZZAZIONE FIREBASE PRODUZIONE
+        // ====================================================================
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(registrations => {
                 for (let registration of registrations) {
@@ -811,7 +893,6 @@
             });
         }
 
-        // 2. MODULI FIREBASE SDKS
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { 
             getAuth, 
@@ -834,7 +915,9 @@
             deleteDoc, 
             writeBatch,
             query,
-            where
+            where,
+            orderBy,
+            limit
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         // CONFIGURAZIONE FIREBASE AMBIENTE UFFICIALE PRODUZIONE (magari-b7f93)
@@ -852,54 +935,19 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // IMPOSTA PERSISTENZA DI SESSIONE
         setPersistence(auth, browserSessionPersistence).catch(err => console.log("Persistence setting:", err));
 
+        // ====================================================================
+        // SEZIONE 2: STATO GLOBALE, COSTANTI & PALETTE FORNITORI
+        // ====================================================================
         window.currentUserProfile = null;
         window.activeLocation = null;
         window.activeVerifyHistoryId = null;
+        window.currentActiveSection = 'ordini';
+        window.generatedOrderTexts = { all: '', suppliers: {} };
+        window.pendingDebounceTimers = {};
+        window.pendingLocalOverrides = {};
 
-        // FUNZIONE TOGGLE MOSTRA / NASCONDI PASSWORD TRAMITE CHECKBOX
-        window.togglePasswordCheckbox = function(inputId, checkboxEl) {
-            const input = document.getElementById(inputId);
-            if (input) {
-                input.type = checkboxEl.checked ? 'text' : 'password';
-            }
-        };
-
-        // GESTIONE CREDENZIALI SALVATE (ACCESSO RAPIDO 1-TAP)
-        window.loadSavedCredentialsIntoModal = function() {
-            try {
-                const saved = localStorage.getItem('magari_quick_credentials');
-                const btnForget = document.getElementById('btn-forget-credentials');
-                if (saved) {
-                    const creds = JSON.parse(saved);
-                    const emailInput = document.getElementById('login-email');
-                    const passInput = document.getElementById('login-password');
-                    const rememberChk = document.getElementById('remember-credentials-checkbox');
-
-                    if (emailInput) emailInput.value = creds.email || '';
-                    if (passInput) passInput.value = creds.password || '';
-                    if (rememberChk) rememberChk.checked = true;
-                    if (btnForget) btnForget.style.display = 'block';
-                } else {
-                    if (btnForget) btnForget.style.display = 'none';
-                }
-            } catch(e) {
-                console.warn("Errore lettura credenziali salvate:", e);
-            }
-        };
-
-        window.clearSavedCredentials = function() {
-            localStorage.removeItem('magari_quick_credentials');
-            document.getElementById('login-email').value = '';
-            document.getElementById('login-password').value = '';
-            document.getElementById('remember-credentials-checkbox').checked = false;
-            document.getElementById('btn-forget-credentials').style.display = 'none';
-            window.showAlert("🗑️ Credenziali rimosse dal dispositivo!");
-        };
-
-        // PALETTE CURATA A 12 COLORI UNICI E DISTINTI
         window.supplierColorPalette = [
             { name: "Rosso Pomodoro", hex: "#e53935" },
             { name: "Arancio Agrumi", hex: "#f57c00" },
@@ -934,7 +982,47 @@
         window.orderHistoryData = [];
         window.bugReportsData = [];
 
-        // MONITORAGGIO STATO AUTENTICAZIONE UTENTE
+        // ====================================================================
+        // SEZIONE 3: AUTENTICAZIONE, CREDENZIALI SALVATE & NOTIFICHE ADMIN
+        // ====================================================================
+        window.togglePasswordCheckbox = function(inputId, checkboxEl) {
+            const input = document.getElementById(inputId);
+            if (input) {
+                input.type = checkboxEl.checked ? 'text' : 'password';
+            }
+        };
+
+        window.loadSavedCredentialsIntoModal = function() {
+            try {
+                const saved = localStorage.getItem('magari_quick_credentials');
+                const btnForget = document.getElementById('btn-forget-credentials');
+                if (saved) {
+                    const creds = JSON.parse(saved);
+                    const emailInput = document.getElementById('login-email');
+                    const passInput = document.getElementById('login-password');
+                    const rememberChk = document.getElementById('remember-credentials-checkbox');
+
+                    if (emailInput) emailInput.value = creds.email || '';
+                    if (passInput) passInput.value = creds.password || '';
+                    if (rememberChk) rememberChk.checked = true;
+                    if (btnForget) btnForget.style.display = 'block';
+                } else {
+                    if (btnForget) btnForget.style.display = 'none';
+                }
+            } catch(e) {
+                console.warn("Errore lettura credenziali salvate:", e);
+            }
+        };
+
+        window.clearSavedCredentials = function() {
+            localStorage.removeItem('magari_quick_credentials');
+            document.getElementById('login-email').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('remember-credentials-checkbox').checked = false;
+            document.getElementById('btn-forget-credentials').style.display = 'none';
+            window.showAlert("🗑️ Credenziali rimosse dal dispositivo!");
+        };
+
         onAuthStateChanged(auth, async (user) => {
             if (user) {
                 const isMasterAdmin = user.email && user.email.toLowerCase() === "nicolas@magaripizza.com";
@@ -971,7 +1059,6 @@
             window.refreshAllViews();
         });
 
-        // NOTIFICHE PERSISTENTI REGISTRAZIONE STAFF
         window.activeNotificationsUnsubscribe = null;
 
         window.listenToPersistentUserNotifications = function() {
@@ -1105,62 +1192,6 @@
             if (toast) { toast.innerText = msg; toast.classList.add('show'); setTimeout(() => { toast.classList.remove('show'); }, 3500); }
         };
 
-        // LISTENERS AVVISI STAFF SEPARATI PER SEDE
-        window.activeNoticeUnsubscribe = null;
-
-        window.listenToStaffNotice = function() {
-            if (window.activeNoticeUnsubscribe) {
-                window.activeNoticeUnsubscribe();
-            }
-
-            const locKey = window.getLocationKey ? window.getLocationKey() : 'vasastan';
-            const noticeDocId = `staffNotice_${locKey}`;
-
-            window.activeNoticeUnsubscribe = onSnapshot(doc(db, "settings", noticeDocId), (docSnap) => {
-                const banner = document.getElementById('staff-notice-banner');
-                const txt = document.getElementById('staff-notice-text');
-                const meta = document.getElementById('staff-notice-meta');
-
-                if (docSnap.exists() && docSnap.data().text) {
-                    const data = docSnap.data();
-                    if (txt) txt.innerText = data.text;
-                    if (meta) meta.innerText = `📍 ${data.location || locKey.toUpperCase()} • Pubblicato da ${data.author || 'Admin'} - ${data.date ? new Date(data.date.toDate ? data.date.toDate() : data.date).toLocaleString('it-IT') : ''}`;
-                    if (banner) banner.style.display = 'block';
-                } else {
-                    if (banner) banner.style.display = 'none';
-                }
-            });
-        };
-
-        window.publishStaffNotice = async function() {
-            if (!window.checkAuthGuard()) return;
-            const input = document.getElementById('notice-input-field');
-            const text = input ? input.value.trim() : '';
-            if (!text) return window.showAlert("⚠️ Inserisci un testo per l'avviso.");
-
-            const locKey = window.getLocationKey();
-            const noticeDocId = `staffNotice_${locKey}`;
-
-            await setDoc(doc(db, "settings", noticeDocId), {
-                text: text,
-                author: window.currentUserProfile.name,
-                location: window.activeLocation || locKey,
-                date: new Date().toISOString()
-            });
-
-            if (input) input.value = '';
-            window.showAlert(`📢 Avviso pubblicato per ${window.activeLocation || locKey}!`);
-        };
-
-        window.deleteNoticeFromDb = async function() {
-            if (!window.checkAuthGuard()) return;
-            const locKey = window.getLocationKey();
-            const noticeDocId = `staffNotice_${locKey}`;
-            await deleteDoc(doc(db, "settings", noticeDocId));
-            window.showAlert(`🗑️ Avviso rimosso per ${window.activeLocation || locKey}.`);
-        };
-
-        // MODALE AUTHENTICATION (ACCESSO RAPIDO)
         window.openAuthModal = () => { 
             window.closeAll();
             window.loadSavedCredentialsIntoModal();
@@ -1244,7 +1275,63 @@
             window.showAlert("🚪 Logout effettuato.");
         };
 
-        // GESTIONE STAFF
+        // ====================================================================
+        // SEZIONE 4: AVVISI STAFF & GESTIONE OPERATORI (ADMIN)
+        // ====================================================================
+        window.activeNoticeUnsubscribe = null;
+
+        window.listenToStaffNotice = function() {
+            if (window.activeNoticeUnsubscribe) {
+                window.activeNoticeUnsubscribe();
+            }
+
+            const locKey = window.getLocationKey ? window.getLocationKey() : 'vasastan';
+            const noticeDocId = `staffNotice_${locKey}`;
+
+            window.activeNoticeUnsubscribe = onSnapshot(doc(db, "settings", noticeDocId), (docSnap) => {
+                const banner = document.getElementById('staff-notice-banner');
+                const txt = document.getElementById('staff-notice-text');
+                const meta = document.getElementById('staff-notice-meta');
+
+                if (docSnap.exists() && docSnap.data().text) {
+                    const data = docSnap.data();
+                    if (txt) txt.innerText = data.text;
+                    if (meta) meta.innerText = `📍 ${data.location || locKey.toUpperCase()} • Pubblicato da ${data.author || 'Admin'} - ${data.date ? new Date(data.date.toDate ? data.date.toDate() : data.date).toLocaleString('it-IT') : ''}`;
+                    if (banner) banner.style.display = 'block';
+                } else {
+                    if (banner) banner.style.display = 'none';
+                }
+            });
+        };
+
+        window.publishStaffNotice = async function() {
+            if (!window.checkAuthGuard()) return;
+            const input = document.getElementById('notice-input-field');
+            const text = input ? input.value.trim() : '';
+            if (!text) return window.showAlert("⚠️ Inserisci un testo per l'avviso.");
+
+            const locKey = window.getLocationKey();
+            const noticeDocId = `staffNotice_${locKey}`;
+
+            await setDoc(doc(db, "settings", noticeDocId), {
+                text: text,
+                author: window.currentUserProfile.name,
+                location: window.activeLocation || locKey,
+                date: new Date().toISOString()
+            });
+
+            if (input) input.value = '';
+            window.showAlert(`📢 Avviso pubblicato per ${window.activeLocation || locKey}!`);
+        };
+
+        window.deleteNoticeFromDb = async function() {
+            if (!window.checkAuthGuard()) return;
+            const locKey = window.getLocationKey();
+            const noticeDocId = `staffNotice_${locKey}`;
+            await deleteDoc(doc(db, "settings", noticeDocId));
+            window.showAlert(`🗑️ Avviso rimosso per ${window.activeLocation || locKey}.`);
+        };
+
         window.loadUsersListForAdmin = async function() {
             const container = document.getElementById('admin-users-list-container');
             if (!container) return;
@@ -1373,9 +1460,15 @@
             }
         };
 
-        // LISTENERS FIRESTORE REALTIME
+        // ====================================================================
+        // SEZIONE 5: LISTENERS FIRESTORE REALTIME (CON LIMIT(40) SU STORICO)
+        // ====================================================================
         onSnapshot(collection(db, "inventory"), (snapshot) => {
-            window.inventoryData = snapshot.docs.map(doc => doc.data());
+            window.inventoryData = snapshot.docs.map(d => {
+                const data = d.data();
+                const overrides = window.pendingLocalOverrides[String(data.id)];
+                return overrides ? { ...data, ...overrides } : data;
+            });
             window.refreshAllViews();
         });
 
@@ -1388,7 +1481,8 @@
             window.refreshAllViews();
         });
 
-        onSnapshot(collection(db, "history"), (snapshot) => {
+        const historyQuery = query(collection(db, "history"), orderBy("id", "desc"), limit(40));
+        onSnapshot(historyQuery, (snapshot) => {
             window.orderHistoryData = snapshot.docs.map(doc => doc.data()).sort((a, b) => b.id - a.id);
             window.refreshAllViews();
         });
@@ -1398,7 +1492,9 @@
             window.refreshAllViews();
         });
 
-        // HELPERS GENERALI, ISOLAMENTO SEDI & METADATI
+        // ====================================================================
+        // SEZIONE 6: HELPERS ISOLAMENTO SEDI, DEBOUNCE FIRESTORE & NAVIGAZIONE
+        // ====================================================================
         window.getLocationKey = () => (window.activeLocation && window.activeLocation.includes('Östermalm')) ? 'ostermalm' : 'vasastan';
         window.getQty = (i) => window.getLocationKey() === 'ostermalm' ? (i.qty_ostermalm ?? 0) : (i.qty_vasastan ?? i.qty ?? 0);
         window.getOrderQty = (i) => window.getLocationKey() === 'ostermalm' ? (i.orderQty_ostermalm ?? 0) : (i.orderQty_vasastan ?? i.orderQty ?? 0);
@@ -1422,11 +1518,56 @@
             return { qty_vasastan: newQty, lastUpdateBy_vasastan: opName, lastUpdateDate_vasastan: displayStr, lastUpdateRaw_vasastan: nowStr };
         };
 
+        window.queueDebouncedInventoryUpdate = function(id, updateObj) {
+            const strId = String(id);
+            const item = window.inventoryData.find(x => String(x.id) === strId);
+            if (item) {
+                Object.assign(item, updateObj);
+            }
+            window.pendingLocalOverrides[strId] = { ...(window.pendingLocalOverrides[strId] || {}), ...updateObj };
+
+            if (window.pendingDebounceTimers[strId]) {
+                clearTimeout(window.pendingDebounceTimers[strId]);
+            }
+
+            window.pendingDebounceTimers[strId] = setTimeout(async () => {
+                const payload = { ...window.pendingLocalOverrides[strId] };
+                delete window.pendingDebounceTimers[strId];
+                try {
+                    await updateDoc(doc(db, "inventory", strId), payload);
+                } catch (e) {
+                    console.error("Errore salvataggio Firestore:", e);
+                    window.showAlert("⚠️ Errore di sincronizzazione rete. Riprova.");
+                } finally {
+                    delete window.pendingLocalOverrides[strId];
+                }
+            }, 350);
+        };
+
         window.translateUnitToSwedish = (unit) => ({ "Bottiglie": "flaskor", "Unità": "st", "Kg": "kg", "Litri": "liter", "Cartoni": "kartonger", "Sacchi": "säckar" }[unit] || unit || "st");
         window.getCategoryEmoji = (cat) => ({ "Latticini": "🧀", "Farine & Secco": "🌾", "Conserve & Pomodoro": "🍅", "Salumi & Carni": "🥩", "Alcolici": "🍷", "Bevande": "🥤", "Surgelati": "❄", "Ortofrutta": "🥗", "Pulizia & Monouso": "🧹", "Altro": "📦" }[cat] || "📦");
 
+        window.initLastLocationResume = function() {
+            try {
+                const lastLoc = localStorage.getItem('magari_last_location');
+                const box = document.getElementById('last-location-resume-box');
+                const btn = document.getElementById('btn-resume-last-location');
+                if (lastLoc && box && btn) {
+                    const shortName = lastLoc.split(' ')[0];
+                    btn.innerText = `⚡ Riprendi: ${shortName}`;
+                    btn.onclick = () => window.setActiveLocation(lastLoc);
+                    box.style.display = 'block';
+                }
+            } catch (e) {
+                console.warn("LocalStorage non disponibile:", e);
+            }
+        };
+
         window.setActiveLocation = function(loc) {
             window.activeLocation = loc;
+            try {
+                localStorage.setItem('magari_last_location', loc);
+            } catch (e) {}
             document.getElementById('location-guard-banner').style.display = 'none';
             document.getElementById('active-location-text').innerText = `📍 Sede: ${loc}`;
             document.getElementById('active-location-banner').style.display = 'flex';
@@ -1436,7 +1577,10 @@
             window.refreshAllViews();
         };
 
-        window.promptChangeLocation = () => document.getElementById('location-guard-banner').style.display = 'flex';
+        window.promptChangeLocation = () => {
+            window.initLastLocationResume();
+            document.getElementById('location-guard-banner').style.display = 'flex';
+        };
         window.toggleMenu = () => { document.getElementById('drawer').classList.toggle('open'); document.getElementById('overlay').classList.toggle('active'); };
 
         window.toggleReportPeriodInputs = function() {
@@ -1462,7 +1606,6 @@
             document.getElementById('drawer').classList.remove('open'); 
         };
 
-        // NAVIGAZIONE
         window.navigateTo = function(sec) {
             const adminProtectedSections = ['magazzino', 'fornitori', 'sprechi', 'impostazioni'];
             const isAdmin = window.currentUserProfile && window.currentUserProfile.role === 'admin';
@@ -1475,6 +1618,7 @@
                 return;
             }
 
+            window.currentActiveSection = sec;
             document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
             document.getElementById(`view-${sec}`).classList.add('active');
             
@@ -1482,13 +1626,13 @@
             document.getElementById('page-title').innerText = titles[sec] || 'Magari';
             
             window.scrollTo({ top: 0, behavior: 'instant' });
+            window.refreshAllViews();
 
             if (sec === 'impostazioni' && isAdmin) {
                 window.loadUsersListForAdmin();
             }
         };
 
-        // POPOLAMENTO DROPDOWN CON MANTENIMENTO SELEZIONE
         window.populateAllSupplierFilters = function() {
             ['filter-order-supplier', 'filter-inventory-supplier', 'filter-stock-supplier', 'new-supplier-select'].forEach(id => {
                 const sel = document.getElementById(id); 
@@ -1508,15 +1652,180 @@
             });
         };
 
+        // LAZY RENDER: renderizza solo la sezione attiva + aggiorna sempre i badge
         window.refreshAllViews = function() { 
-            try { filterItems(); filterStockItems(); filterOrderItems(); filterSuppliers(); filterHistoryItems(); updateCartBadge(); updateHistoryBadge(); updateBugBadgesAndAdminList(); } catch(e){} 
+            try { 
+                const sec = window.currentActiveSection || 'ordini';
+                if (sec === 'ordini') filterOrderItems();
+                else if (sec === 'scorte') filterStockItems();
+                else if (sec === 'storico') filterHistoryItems();
+                else if (sec === 'magazzino') filterItems();
+                else if (sec === 'fornitori') filterSuppliers();
+
+                updateCartBadge(); 
+                updateHistoryBadge(); 
+                updateBugBadgesAndAdminList();
+
+                if (document.getElementById('cart-modal')?.classList.contains('active')) {
+                    window.renderCartModalContent();
+                }
+            } catch(e){} 
         };
 
-        // BADGES E UI
+        // ====================================================================
+        // SEZIONE 7: CARRELLO ORDINI, RIEMPI SOTTO-SCORTA & BADGE UI
+        // ====================================================================
+        window.getActiveCartItems = function() {
+            return window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !window.isItemOrderBlocked(i));
+        };
+
         window.updateCartBadge = function() {
-            const activeItemsCount = window.inventoryData.filter(i => window.getOrderQty(i) > 0 && !window.isItemOrderBlocked(i)).length;
+            const activeItems = window.getActiveCartItems();
+            const count = activeItems.length;
+
+            // Drawer badge
             const badge = document.getElementById('cart-badge-drawer');
-            if (badge) { badge.innerText = `${activeItemsCount} da ordinare`; badge.style.display = activeItemsCount > 0 ? 'inline-block' : 'none'; }
+            if (badge) { badge.innerText = `${count} da ordinare`; badge.style.display = count > 0 ? 'inline-block' : 'none'; }
+
+            // Header cart badge
+            const headerCount = document.getElementById('header-cart-count');
+            const headerBtn = document.getElementById('header-cart-btn');
+            if (headerCount) headerCount.innerText = count;
+            if (headerBtn) {
+                if (count > 0) headerBtn.classList.add('has-items');
+                else headerBtn.classList.remove('has-items');
+            }
+
+            // Sticky bottom bar summary
+            const supplierIds = new Set(activeItems.map(i => String(i.supplierId)));
+            const totalSek = activeItems.reduce((sum, i) => sum + (window.getOrderQty(i) * (parseFloat(i.price) || 0)), 0);
+            const stickyText = document.getElementById('sticky-cart-summary-text');
+            if (stickyText) {
+                if (count === 0) {
+                    stickyText.innerHTML = `🛒 Carrello vuoto • Totale stimato: <b>0.00 SEK</b>`;
+                } else {
+                    stickyText.innerHTML = `🛒 <b>${count}</b> ${count === 1 ? 'articolo' : 'articoli'} (<b>${supplierIds.size}</b> ${supplierIds.size === 1 ? 'fornitore' : 'fornitori'}) • Tot: <b>${totalSek.toFixed(2)} SEK</b>`;
+                }
+            }
+        };
+
+        window.openCartModal = function() {
+            window.closeAll();
+            window.renderCartModalContent();
+            document.getElementById('cart-modal').classList.add('active');
+            document.getElementById('overlay').classList.add('active');
+        };
+
+        window.closeCartModal = function() {
+            document.getElementById('cart-modal').classList.remove('active');
+            document.getElementById('overlay').classList.remove('active');
+        };
+
+        window.renderCartModalContent = function() {
+            const items = window.getActiveCartItems();
+            const container = document.getElementById('cart-modal-content');
+            const totalBadge = document.getElementById('cart-modal-total-badge');
+            if (!container) return;
+
+            if (items.length === 0) {
+                container.innerHTML = `<div style="padding:24px 12px; text-align:center; color:#64748b; font-size:13px; background:white; border-radius:8px; border:1px dashed #cbd5e1;">Il carrello per <b>${window.activeLocation || 'questa sede'}</b> è attualmente vuoto.<br><br>Usa <b>"⚡ Riempi Sotto-Scorta"</b> oppure aggiungi prodotti dalla lista Ordini.</div>`;
+                if (totalBadge) totalBadge.innerText = '0.00 SEK';
+                return;
+            }
+
+            let groups = {};
+            let grandTotal = 0;
+            items.forEach(i => {
+                if (!groups[i.supplierId]) groups[i.supplierId] = [];
+                groups[i.supplierId].push(i);
+            });
+
+            container.innerHTML = '';
+            for (let sId in groups) {
+                const sup = window.suppliersData.find(s => String(s.id) === String(sId));
+                const supName = sup?.name || 'Fornitore';
+                const supColor = sup?.color || '#043927';
+                let supTotal = 0;
+
+                let rowsHtml = groups[sId].map(p => {
+                    const q = window.getOrderQty(p);
+                    const price = parseFloat(p.price) || 0;
+                    const rowTotal = q * price;
+                    supTotal += rowTotal;
+                    return `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dashed #e2e8f0;">
+                            <div style="flex:1; min-width:0;">
+                                <div style="font-size:13px; font-weight:700; color:#1e293b;">${p.name}</div>
+                                <div style="font-size:11px; color:#64748b;">${price.toFixed(2)} SEK/${p.unit} • Sub: <b>${rowTotal.toFixed(2)} SEK</b></div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                                <button class="qty-btn" style="width:28px; height:28px; min-width:28px; font-size:15px;" onclick="updateOrder(${p.id}, -1)">-</button>
+                                <input type="number" class="qty-input" style="width:46px; min-width:46px; padding:4px 2px; font-size:13px;" value="${q}" onchange="setOrder(${p.id}, this.value)">
+                                <button class="qty-btn" style="width:28px; height:28px; min-width:28px; font-size:15px;" onclick="updateOrder(${p.id}, 1)">+</button>
+                            </div>
+                        </div>`;
+                }).join('');
+
+                grandTotal += supTotal;
+
+                container.innerHTML += `
+                    <div style="background:white; border:1px solid #cbd5e1; border-left:4px solid ${supColor}; border-radius:8px; padding:10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #f1f5f9; padding-bottom:4px;">
+                            <span style="font-weight:800; font-size:14px; color:${supColor};">🚚 ${supName}</span>
+                            <span style="font-size:12px; font-weight:800; color:#334155;">${supTotal.toFixed(2)} SEK</span>
+                        </div>
+                        ${rowsHtml}
+                    </div>`;
+            }
+
+            if (totalBadge) totalBadge.innerText = `${grandTotal.toFixed(2)} SEK`;
+        };
+
+        window.autoFillLowStockOrders = async function() {
+            if (!window.checkAuthGuard()) return;
+            const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
+            const batch = writeBatch(db);
+            let updatedCount = 0;
+
+            window.inventoryData.forEach(item => {
+                if (window.isItemOrderBlocked(item)) return;
+                const qty = window.getQty(item);
+                const min = window.getMin(item);
+                if (qty < min) {
+                    const needed = Math.max(1, Math.ceil(min - qty));
+                    if (window.getOrderQty(item) < needed) {
+                        item[field] = needed;
+                        batch.update(doc(db, "inventory", String(item.id)), { [field]: needed });
+                        updatedCount++;
+                    }
+                }
+            });
+
+            if (updatedCount === 0) {
+                return window.showAlert("✅ Nessun prodotto ordinabile sotto scorta da aggiungere!");
+            }
+
+            await batch.commit();
+            window.refreshAllViews();
+            window.showAlert(`⚡ Aggiunti/aggiornati ${updatedCount} prodotti sotto scorta nel carrello!`);
+        };
+
+        window.clearActiveCart = async function() {
+            if (!window.checkAuthGuard()) return;
+            const items = window.inventoryData.filter(i => window.getOrderQty(i) > 0);
+            if (items.length === 0) return window.showAlert("🛒 Il carrello è già vuoto.");
+            if (!confirm("Svuotare tutti i prodotti dal carrello di questa sede?")) return;
+
+            const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
+            const batch = writeBatch(db);
+            items.forEach(i => {
+                i[field] = 0;
+                batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
+            });
+
+            await batch.commit();
+            window.refreshAllViews();
+            window.showAlert("🗑️ Carrello svuotato!");
         };
 
         window.updateHistoryBadge = function() {
@@ -1586,24 +1895,28 @@
             }
         };
 
-        // SCORTE - AGGIORNAMENTO, FILTRI E ORDINAMENTO AVANZATO
-        window.updateStock = async function(id, d) { 
+        // ====================================================================
+        // SEZIONE 8: SCORTE - AGGIORNAMENTO CON DEBOUNCE, FILTRI & ORDINAMENTO
+        // ====================================================================
+        window.updateStock = function(id, d) { 
             if (!window.checkAuthGuard()) return;
             const opName = window.currentUserProfile.name;
             const i = window.inventoryData.find(x => x.id === id); 
             if(i) { 
                 const newQty = Math.max(0, window.getQty(i) + d);
-                await updateDoc(doc(db, "inventory", String(id)), window.getStockUpdatesObj(newQty, opName)); 
+                window.queueDebouncedInventoryUpdate(id, window.getStockUpdatesObj(newQty, opName));
+                window.refreshAllViews();
             } 
         };
 
-        window.setStock = async function(id, v) { 
+        window.setStock = function(id, v) { 
             if (!window.checkAuthGuard()) return;
             const opName = window.currentUserProfile.name;
             const i = window.inventoryData.find(x => x.id === id); 
             if(i) { 
                 const newQty = Math.max(0, parseFloat(v) || 0);
-                await updateDoc(doc(db, "inventory", String(id)), window.getStockUpdatesObj(newQty, opName)); 
+                window.queueDebouncedInventoryUpdate(id, window.getStockUpdatesObj(newQty, opName));
+                window.refreshAllViews();
             } 
         };
 
@@ -1655,6 +1968,8 @@
                     ? `<span style="font-size:11px; font-weight:800; color:#991b1b; background:#fee2e2; border:1px solid #fca5a5; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">⛔ Ordine Bloccato</span>`
                     : '';
 
+                const notesHtml = item.notes ? `<div class="item-notes-box">📝 ${item.notes}</div>` : '';
+
                 c.innerHTML += `
                     <div class="card-item ${isLow ? 'low-stock-alert' : ''}">
                         <div class="item-name-box" style="border-left-color:${sup?.color || '#043927'};">
@@ -1666,6 +1981,7 @@
                                 </div>
                             </div>
                             <div class="item-subtext" style="font-size:11px; color:#555;">${lastUpdate}</div>
+                            ${notesHtml}
                             <div class="badges-row"><span class="category-label-tag">${window.getCategoryEmoji(item.category)} ${item.category}</span><span class="supplier-badge" style="background:${sup?.color || '#043927'}">${sup?.name || 'N/D'}</span></div>
                         </div>
                         <div class="item-controls">
@@ -1679,7 +1995,9 @@
             });
         };
 
-        // ORDINI - FILTRI E ORDINAMENTO
+        // ====================================================================
+        // SEZIONE 9: ORDINI, RIEPILOGO, COPIA TESTO & SALVATAGGIO STORICO
+        // ====================================================================
         window.filterOrderItems = function() {
             const q = (document.getElementById('search-order-input')?.value || '').toLowerCase();
             const cat = document.getElementById('filter-order-category')?.value || '';
@@ -1712,6 +2030,7 @@
                 const lastUpdateText = lastDate ? `🕒 Ultima modifica scorta: <b>${lastBy || 'Operatore'}</b> (${lastDate})` : '🕒 Scorta non ancora modificata';
 
                 const isBlocked = window.isItemOrderBlocked(item);
+                const notesHtml = item.notes ? `<div class="item-notes-box">📝 ${item.notes}</div>` : '';
 
                 const favBadgeHtml = item.isFavorite 
                     ? `<span style="font-size:11px; font-weight:800; color:#92400e; background:#fef3c7; border:1px solid #f59e0b; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:3px;">⭐ Preferito</span>`
@@ -1743,6 +2062,7 @@
                             <div class="item-subtext" style="font-size:11px; color:#555; background:#f8fafc; padding:4px 8px; border-radius:4px; border:1px solid #e2e8f0; margin-top:4px;">
                                 ${lastUpdateText}
                             </div>
+                            ${notesHtml}
                             <div class="badges-row"><span class="category-label-tag">${window.getCategoryEmoji(item.category)} ${item.category}</span><span class="supplier-badge" style="background:${sup?.color || '#043927'}">${sup?.name || 'N/D'}</span></div>
                         </div>
                         <div class="item-controls">
@@ -1752,24 +2072,60 @@
             });
         };
 
-        window.updateOrder = async function(id, d) { 
+        window.updateOrder = function(id, d) { 
             if (!window.checkAuthGuard()) return;
             const i = window.inventoryData.find(x => x.id === id); 
             if(i) { 
                 if (window.isItemOrderBlocked(i)) return window.showAlert("⛔ Prodotto bloccato dall'Admin per questa sede. Non può essere ordinato.");
                 const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
-                await updateDoc(doc(db, "inventory", String(id)), { [field]: Math.max(0, window.getOrderQty(i) + d) }); 
+                const newVal = Math.max(0, window.getOrderQty(i) + d);
+                window.queueDebouncedInventoryUpdate(id, { [field]: newVal });
+                window.refreshAllViews();
             } 
         };
 
-        window.setOrder = async function(id, v) { 
+        window.setOrder = function(id, v) { 
             if (!window.checkAuthGuard()) return;
             const i = window.inventoryData.find(x => x.id === id); 
             if(i) { 
                 if (window.isItemOrderBlocked(i)) return window.showAlert("⛔ Prodotto bloccato dall'Admin per questa sede. Non può essere ordinato.");
                 const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
-                await updateDoc(doc(db, "inventory", String(id)), { [field]: Math.max(0, parseFloat(v) || 0) }); 
+                const newVal = Math.max(0, parseFloat(v) || 0);
+                window.queueDebouncedInventoryUpdate(id, { [field]: newVal });
+                window.refreshAllViews();
             } 
+        };
+
+        window.copyTextToClipboard = async function(text, successMsg = "📋 Testo ordine copiato negli appunti!") {
+            if (!text) return;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                window.showAlert(successMsg);
+            } catch (e) {
+                window.showAlert("⚠️ Impossibile copiare automaticamente.");
+            }
+        };
+
+        window.copySingleSupplierOrderText = function(sId) {
+            const txt = window.generatedOrderTexts.suppliers[String(sId)];
+            if (txt) window.copyTextToClipboard(txt, "📋 Testo ordine fornitore copiato!");
+        };
+
+        window.copyAllOrdersText = function() {
+            if (window.generatedOrderTexts.all) {
+                window.copyTextToClipboard(window.generatedOrderTexts.all, "📋 Testo completo di tutti gli ordini copiato!");
+            }
         };
 
         window.generateOrderSummary = async function() {
@@ -1782,7 +2138,10 @@
             if (unavailInCart.length > 0) {
                 const batch = writeBatch(db);
                 const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
-                unavailInCart.forEach(i => batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 }));
+                unavailInCart.forEach(i => {
+                    i[field] = 0;
+                    batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
+                });
                 await batch.commit();
                 const names = unavailInCart.map(i => i.name).join(', ');
                 window.showAlert(`⚠️ Alcuni prodotti (${names}) sono bloccati per questa sede e sono stati rimossi dal carrello.`);
@@ -1805,6 +2164,9 @@
             const locNameClean = (window.activeLocation || 'Magari').split(' ')[0].toUpperCase();
             const todayFormatted = new Date().toLocaleDateString('it-IT');
 
+            window.generatedOrderTexts = { all: '', suppliers: {} };
+            let allTextsList = [];
+
             for (let sId in groups) {
                 const sup = window.suppliersData.find(s => String(s.id) === String(sId));
                 const supName = sup?.name || 'Fornitore';
@@ -1819,6 +2181,9 @@
                     waTxt += `• *${p.name.toUpperCase()}*  ->  *${q} ${u}*\n`; 
                 });
                 emailBody += `\nMed vänliga hälsningar,\nMagari`; waTxt += `\nMed vänliga hälsningar,\nMagari`;
+
+                window.generatedOrderTexts.suppliers[String(sId)] = emailBody;
+                allTextsList.push(emailBody);
                 
                 const wa = `whatsapp://send?phone=${(sup?.phone || '').replace(/[^0-9]/g,'')}&text=${encodeURIComponent(waTxt)}`;
                 const itemsListHtml = groups[sId].map(p => `• <b>${p.name.toUpperCase()}</b>  ->  <span style="color:var(--primary);">${window.getOrderQty(p)} ${window.translateUnitToSwedish(p.unit).toUpperCase()}</span>`).join('<br>');
@@ -1829,8 +2194,15 @@
                         <div style="margin:12px 0; background:#fff; padding:10px; border-radius:6px; border:1px solid #e2e8f0;">${itemsListHtml}</div>
                         <a href="${wa}" style="background:var(--whatsapp); color:white; padding:12px; display:block; text-align:center; border-radius:8px; text-decoration:none; font-weight:bold; margin-bottom:6px;">💬 Invia via WhatsApp</a>
                         <a href="mailto:${sup?.email||''}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}" style="background:#2563eb; color:white; padding:12px; display:block; text-align:center; border-radius:8px; text-decoration:none; font-weight:bold; margin-bottom:6px;">✉️ Invia via Email</a>
+                        <button onclick="copySingleSupplierOrderText('${sId}')" style="width:100%; background:#475569; color:white; border:none; padding:10px; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer; margin-bottom:6px;">📋 Copia Testo Ordine</button>
                         <button onclick="confirmSingleSupplierOrder('${sId}', '${op}', '${dateVal}')" class="btn-save" style="width:100%; background:#1b5e20;">✅ Conferma Ordine per ${supName}</button>
                     </div>`;
+            }
+
+            window.generatedOrderTexts.all = allTextsList.join('\n\n----------------------------------------\n\n');
+
+            if (Object.keys(groups).length > 1) {
+                c.innerHTML += `<button onclick="copyAllOrdersText()" style="width:100%; padding:11px; background:#475569; color:white; border:none; border-radius:8px; font-weight:bold; font-size:13px; cursor:pointer; margin-bottom:8px;">📋 Copia Testo TUTTI gli Ordini</button>`;
             }
             c.innerHTML += `<button onclick="confirmAndSaveOrderToHistory('${op}')" class="btn-save" style="width:100%; padding:14px; background:#043927;">✅ Conferma TUTTI gli Ordini</button>`;
         };
@@ -1851,7 +2223,10 @@
             });
 
             const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
-            items.forEach(i => batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 }));
+            items.forEach(i => {
+                i[field] = 0;
+                batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
+            });
             
             await batch.commit();
             closeSummaryModal(); window.showAlert("✅ Ordine salvato nello storico!");
@@ -1876,7 +2251,10 @@
             }
 
             const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
-            items.forEach(i => batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 }));
+            items.forEach(i => {
+                i[field] = 0;
+                batch.update(doc(db, "inventory", String(i.id)), { [field]: 0 });
+            });
             
             await batch.commit();
             closeSummaryModal(); window.showAlert("🎉 Ordini salvati nello storico!");
@@ -1884,7 +2262,9 @@
 
         window.closeSummaryModal = () => { document.getElementById('summary-modal').classList.remove('active'); document.getElementById('overlay').classList.remove('active'); };
 
-        // STORICO E VERIFICA
+        // ====================================================================
+        // SEZIONE 10: STORICO ORDINI, VERIFICA CONSEGNE & RIORDINA
+        // ====================================================================
         window.openVerifyDeliveryModal = function(historyId) {
             if (!window.checkAuthGuard()) return;
             window.activeVerifyHistoryId = historyId;
@@ -1923,10 +2303,13 @@
 
             let discrepancies = customNote ? [customNote] : [];
             const batch = writeBatch(db);
+            const updatedItems = [];
             
             entry.items.forEach((it, idx) => {
                 const receivedInput = document.getElementById(`verify-item-qty-${idx}`);
-                const receivedQty = receivedInput ? parseFloat(receivedInput.value) || 0 : it.qty;
+                const receivedQty = receivedInput ? (parseFloat(receivedInput.value) || 0) : it.qty;
+                updatedItems.push({ ...it, receivedQty });
+
                 if (receivedQty !== it.qty) discrepancies.push(`${it.name}: attesi ${it.qty}, ricevuti ${receivedQty}`);
 
                 if (receivedQty > 0) {
@@ -1941,6 +2324,7 @@
             const nowStr = new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             batch.update(doc(db, "history", String(entry.id)), {
                 checked: true, checkedBy: opName, checkedAt: nowStr,
+                items: updatedItems,
                 verificationDetails: discrepancies.length > 0 ? discrepancies.join(' | ') : "Merce completa al 100%"
             });
 
@@ -1948,21 +2332,71 @@
             closeVerifyDeliveryModal(); window.showAlert("✅ Merce verificata, stornata e aggiunta alle giacenze!");
         };
 
+        window.reorderFromHistory = async function(historyId) {
+            if (!window.checkAuthGuard()) return;
+            const entry = window.orderHistoryData.find(x => x.id === historyId);
+            if (!entry || !Array.isArray(entry.items)) return;
+
+            const field = window.getLocationKey() === 'ostermalm' ? 'orderQty_ostermalm' : 'orderQty_vasastan';
+            const batch = writeBatch(db);
+            let addedCount = 0;
+            let skippedNames = [];
+
+            entry.items.forEach(it => {
+                const invItem = window.inventoryData.find(x => x.id === it.id || x.name.toLowerCase() === it.name.toLowerCase());
+                if (!invItem) {
+                    skippedNames.push(`${it.name} (non in anagrafica)`);
+                    return;
+                }
+                if (window.isItemOrderBlocked(invItem)) {
+                    skippedNames.push(`${invItem.name} (bloccato)`);
+                    return;
+                }
+                const newOrderQty = window.getOrderQty(invItem) + (parseFloat(it.qty) || 0);
+                invItem[field] = newOrderQty;
+                batch.update(doc(db, "inventory", String(invItem.id)), { [field]: newOrderQty });
+                addedCount++;
+            });
+
+            if (addedCount > 0) {
+                await batch.commit();
+            }
+
+            window.navigateTo('ordini');
+            if (addedCount > 0) {
+                window.openCartModal();
+            }
+
+            if (skippedNames.length > 0) {
+                window.showAlert(`🔁 Caricati ${addedCount} articoli. Saltati: ${skippedNames.join(', ')}`);
+            } else if (addedCount > 0) {
+                window.showAlert(`🔁 ${addedCount} articoli ricaricati nel carrello!`);
+            } else {
+                window.showAlert("⚠️ Nessun articolo dell'ordine risulta attualmente ordinabile.");
+            }
+        };
+
         window.filterHistoryItems = function() {
             const c = document.getElementById('history-list'); c.innerHTML = '';
-            const query = (document.getElementById('search-history-input')?.value || '').toLowerCase();
+            const queryStr = (document.getElementById('search-history-input')?.value || '').toLowerCase();
             const activeLocShort = window.activeLocation ? window.activeLocation.split(' ')[0] : '';
 
             const filtered = window.orderHistoryData.filter(h => {
-                const matchesQuery = (h.supplierName || '').toLowerCase().includes(query) || (h.operatorName || '').toLowerCase().includes(query);
+                const matchesQuery = (h.supplierName || '').toLowerCase().includes(queryStr) || (h.operatorName || '').toLowerCase().includes(queryStr);
                 const matchesLoc = h.destination && h.destination.includes(activeLocShort);
                 return matchesQuery && matchesLoc;
             });
 
             if (filtered.length === 0) return c.innerHTML = '<div style="padding:16px; text-align:center; color:#666;">Nessun ordine nello storico per questa sede.</div>';
 
-            filtered.forEach((h, idx) => {
-                let itemsHtml = Array.isArray(h.items) ? h.items.map(it => `• ${it.name}: <b>${it.qty} ${it.unit}</b>`).join('<br>') : '';
+            filtered.forEach((h) => {
+                let itemsHtml = Array.isArray(h.items) ? h.items.map(it => {
+                    const recInfo = (h.checked && it.receivedQty !== undefined && it.receivedQty !== it.qty)
+                        ? ` <span style="color:#b45309;">(Ricevuti: ${it.receivedQty} ${it.unit})</span>`
+                        : '';
+                    return `• ${it.name}: <b>${it.qty} ${it.unit}</b>${recInfo}`;
+                }).join('<br>') : '';
+
                 const isChecked = h.checked === true;
                 let checkStatusHtml = '';
 
@@ -1983,12 +2417,17 @@
                         <div style="font-weight:bold; font-size:14px; margin-bottom:4px;">🚚 ${h.supplierName} <span style="font-size:12px; font-weight:normal; color:#666;">(👤 ${h.operatorName})</span></div>
                         ${itemsHtml ? `<div style="font-size:12px; margin-top:6px; background:#f8fafc; padding:6px; border-radius:4px;">${itemsHtml}</div>` : ''}
                         ${checkStatusHtml}
-                        <div style="margin-top:8px; text-align:right;"><button class="btn-action-del" onclick="deleteHistoryItemGuard(${idx})">🗑 Elimina</button></div>
+                        <div style="margin-top:8px; display:flex; justify-content:flex-end; gap:8px;">
+                            <button class="btn-action-reorder" onclick="reorderFromHistory(${h.id})">🔁 Riordina</button>
+                            <button class="btn-action-del" onclick="deleteHistoryItemById(${h.id})">🗑 Elimina</button>
+                        </div>
                     </div>`;
             });
         };
 
-        // MAGAZZINO ED EDITOR
+        // ====================================================================
+        // SEZIONE 11: MAGAZZINO, FORNITORI & EXPORT EXCEL ON-DEMAND
+        // ====================================================================
         window.toggleFavorite = async function(itemId) {
             if (!window.checkAuthGuard()) return;
             if (!window.currentUserProfile || window.currentUserProfile.role !== 'admin') {
@@ -2064,6 +2503,8 @@
                     blockedStatusHtml = `<div style="font-size:11px; font-weight:800; color:#991b1b; margin-top:4px;">⛔ Ordine Bloccato: Östermalm</div>`;
                 }
 
+                const notesHtml = item.notes ? `<div class="item-notes-box">📝 ${item.notes}</div>` : '';
+
                 c.innerHTML += `
                     <div class="card-item">
                         <div class="item-name-box" style="border-left-color:${supObj?.color || '#043927'};">
@@ -2077,6 +2518,7 @@
                             <div class="item-subtext" style="font-weight: 600; color: var(--primary); margin-top: 4px;">
                                 📉 Min: Vasastan ${minVas} ${item.unit} | Östermalm ${minOst} ${item.unit}
                             </div>
+                            ${notesHtml}
                             ${blockedStatusHtml}
                             <div class="badges-row"><span class="category-label-tag">${window.getCategoryEmoji(item.category)} ${item.category}</span><span class="supplier-badge" style="background:${supObj?.color || '#043927'}">${supObj?.name || 'N/D'}</span></div>
                         </div>
@@ -2101,6 +2543,7 @@
             document.getElementById('new-price').value = '0';
             document.getElementById('new-min-vasastan').value = '2';
             document.getElementById('new-min-ostermalm').value = '2';
+            document.getElementById('new-notes').value = '';
             
             if (id) {
                 const item = window.inventoryData.find(x => x.id === id);
@@ -2113,6 +2556,7 @@
                     document.getElementById('new-min-ostermalm').value = (item.minQty_ostermalm !== undefined && item.minQty_ostermalm !== null) ? item.minQty_ostermalm : 2;
                     document.getElementById('new-price').value = item.price || 0; 
                     document.getElementById('new-unit').value = item.unit || 'Bottiglie';
+                    document.getElementById('new-notes').value = item.notes || '';
                 }
             }
             document.getElementById('add-modal').classList.add('active'); 
@@ -2134,16 +2578,17 @@
             const minVasastan = isNaN(valVas) ? 2 : valVas;
             const valOst = parseFloat(document.getElementById('new-min-ostermalm').value);
             const minOstermalm = isNaN(valOst) ? 2 : valOst;
+            const notes = document.getElementById('new-notes').value.trim();
 
             if (idVal) {
                 await updateDoc(doc(db, "inventory", String(idVal)), { 
-                    name, category: cat, supplierId: supId, price, unit, minQty_vasastan: minVasastan, minQty_ostermalm: minOstermalm
+                    name, category: cat, supplierId: supId, price, unit, minQty_vasastan: minVasastan, minQty_ostermalm: minOstermalm, notes
                 });
             } else {
                 const newId = Date.now();
                 await setDoc(doc(db, "inventory", String(newId)), { 
                     id: newId, name, category: cat, supplierId: supId, minQty_vasastan: minVasastan, minQty_ostermalm: minOstermalm, 
-                    orderQty_vasastan: 0, orderQty_ostermalm: 0, unit, price, qty_vasastan: 0, qty_ostermalm: 0, 
+                    orderQty_vasastan: 0, orderQty_ostermalm: 0, unit, price, notes, qty_vasastan: 0, qty_ostermalm: 0, 
                     isFavorite: false, isOrderBlocked_vasastan: false, isOrderBlocked_ostermalm: false, isOrderBlocked: false, isAvailable: true 
                 });
             }
@@ -2306,7 +2751,19 @@
             }
         };
 
-        // EXPORT EXCEL
+        // EXPORT EXCEL CON CARICAMENTO ON-DEMAND DI SHEETJS
+        window.ensureXlsxLoaded = function() {
+            return new Promise((resolve, reject) => {
+                if (window.XLSX) return resolve(true);
+                window.showAlert("⏳ Caricamento modulo Excel...");
+                const script = document.createElement('script');
+                script.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+                script.onload = () => resolve(true);
+                script.onerror = () => reject(new Error("Impossibile scaricare la libreria Excel. Verifica la connessione."));
+                document.head.appendChild(script);
+            });
+        };
+
         window.promptExportExcelModal = () => { 
             if (!window.checkAuthGuard()) return; 
             window.closeAll(); 
@@ -2315,7 +2772,13 @@
         };
         window.closeExportExcelModal = () => { document.getElementById('export-excel-modal').classList.remove('active'); document.getElementById('overlay').classList.remove('active'); };
         
-        window.generateAndExportExcel = function() {
+        window.generateAndExportExcel = async function() {
+            try {
+                await window.ensureXlsxLoaded();
+            } catch (e) {
+                return window.showAlert(`❌ ${e.message}`);
+            }
+
             const type = document.getElementById('export-type-select').value;
             const opName = window.currentUserProfile ? window.currentUserProfile.name : 'Operatore';
             const locName = window.activeLocation || 'Magari';
@@ -2426,7 +2889,28 @@
             window.showAlert("📊 File Excel scaricato con la distinzione Alcolici/Bevande!");
         };
 
-        // REPORT CONSUMI ENGINE AVANZATO (v4.3.4 - CATEGORIE E FORNITORI)
+        // ====================================================================
+        // SEZIONE 12: REPORT CONSUMI REALI (SOLO ORDINI VERIFICATI & QUANTITÀ RICEVUTE)
+        // ====================================================================
+        window.resolveEffectiveReceivedQty = function(historyEntry, itemObj) {
+            if (itemObj.receivedQty !== undefined && itemObj.receivedQty !== null) {
+                return parseFloat(itemObj.receivedQty) || 0;
+            }
+            // Retrocompatibilità con ordini verificati prima della v4.4.0 tramite verificationDetails
+            if (historyEntry.verificationDetails && typeof historyEntry.verificationDetails === 'string') {
+                const prefix = `${itemObj.name}: attesi `;
+                const parts = historyEntry.verificationDetails.split(' | ');
+                for (const part of parts) {
+                    if (part.startsWith(prefix) && part.includes(', ricevuti ')) {
+                        const recStr = part.split(', ricevuti ')[1];
+                        const parsed = parseFloat(recStr);
+                        if (!isNaN(parsed)) return parsed;
+                    }
+                }
+            }
+            return parseFloat(itemObj.qty) || 0;
+        };
+
         window.generateRealReport = function() {
             if (!window.checkAuthGuard()) return;
 
@@ -2435,6 +2919,7 @@
             const groupMode = document.getElementById('report-group-mode').value;
             
             const resultsContainer = document.getElementById('report-results-container');
+            const uncheckedBanner = document.getElementById('report-unchecked-warning');
             const titleDisplay = document.getElementById('report-title-display');
             const dynamicContent = document.getElementById('report-dynamic-content');
             const grandTotalBox = document.getElementById('grand-total-report-box');
@@ -2448,8 +2933,8 @@
             const activeLocShort = window.activeLocation ? window.activeLocation.split(' ')[0] : '';
             const isAlcoholCategory = (cat) => (cat === 'Alcolici' || cat === 'Bevande');
 
-            // 1. RACCOLTA DATI
             let aggregatedItems = [];
+            if (uncheckedBanner) uncheckedBanner.style.display = 'none';
 
             if (periodType === 'stock') {
                 titleDisplay.innerText = `📊 Report Valore Giacenze Attuali (${window.activeLocation || 'Tutte le sedi'})`;
@@ -2470,10 +2955,10 @@
                     }
                 });
             } else {
-                const label = periodType === 'month' ? `Mese: ${monthVal}` : 'Totale Storico';
-                titleDisplay.innerText = `📋 Report Consumi & Ordini (${label} - ${window.activeLocation || 'Tutte le sedi'})`;
+                const label = periodType === 'month' ? `Mese: ${monthVal}` : 'Totale Storico Verificato';
+                titleDisplay.innerText = `📋 Report Consumi Reali (${label} - ${window.activeLocation || 'Tutte le sedi'})`;
 
-                const filteredHistory = window.orderHistoryData.filter(h => {
+                const periodOrders = window.orderHistoryData.filter(h => {
                     const matchLoc = !activeLocShort || (h.destination && h.destination.includes(activeLocShort));
                     if (!matchLoc) return false;
 
@@ -2492,11 +2977,21 @@
                     return true;
                 });
 
-                // Mappatura articoli accumulati
+                const verifiedOrders = periodOrders.filter(h => h.checked === true);
+                const uncheckedOrders = periodOrders.filter(h => h.checked !== true);
+
+                if (uncheckedOrders.length > 0 && uncheckedBanner) {
+                    uncheckedBanner.innerText = `⚠️ Attenzione: ci sono ${uncheckedOrders.length} ${uncheckedOrders.length === 1 ? 'ordine "Da Controllare"' : 'ordini "Da Controllare"'} nel periodo selezionato. Il calcolo seguente include solo gli ordini Verificati e le quantità effettivamente ricevute.`;
+                    uncheckedBanner.style.display = 'block';
+                }
+
                 let map = {};
-                filteredHistory.forEach(h => {
+                verifiedOrders.forEach(h => {
                     if (Array.isArray(h.items)) {
                         h.items.forEach(it => {
+                            const effectiveQty = window.resolveEffectiveReceivedQty(h, it);
+                            if (effectiveQty <= 0) return;
+
                             const invMatch = window.inventoryData.find(x => x.id === it.id || x.name.toLowerCase() === it.name.toLowerCase());
                             const cat = invMatch ? (invMatch.category || 'Altro') : 'Altro';
                             const price = invMatch ? (invMatch.price || 0) : 0;
@@ -2513,7 +3008,7 @@
                                     unit: it.unit
                                 };
                             }
-                            map[key].qty += parseFloat(it.qty) || 0;
+                            map[key].qty += effectiveQty;
                         });
                     }
                 });
@@ -2525,8 +3020,8 @@
             }
 
             if (aggregatedItems.length === 0) {
-                dynamicContent.innerHTML = '<div style="background:white; padding:20px; text-align:center; border-radius:8px; color:#666; font-weight:bold;">Nessun dato registrato per il periodo selezionato.</div>';
-                grandTotalBox.innerHTML = `💰 COSTO TOTALE STIMATO: 0.00 SEK`;
+                dynamicContent.innerHTML = '<div style="background:white; padding:20px; text-align:center; border-radius:8px; color:#666; font-weight:bold;">Nessun consumo verificato registrato per il periodo selezionato.</div>';
+                grandTotalBox.innerHTML = `💰 COSTO TOTALE REALE: 0.00 SEK`;
                 resultsContainer.style.display = 'block';
                 return;
             }
@@ -2534,7 +3029,6 @@
             let overallGrandTotal = 0;
             dynamicContent.innerHTML = '';
 
-            // 2. RENDERING PER CATEGORIA
             if (groupMode === 'category') {
                 let categoriesMap = {};
                 aggregatedItems.forEach(item => {
@@ -2592,9 +3086,7 @@
 
                 overallGrandTotal = totalBev + totalFood;
 
-            } 
-            // 3. RENDERING PER FORNITORE
-            else if (groupMode === 'supplier') {
+            } else if (groupMode === 'supplier') {
                 let suppliersMap = {};
                 aggregatedItems.forEach(item => {
                     if (!suppliersMap[item.supplierName]) suppliersMap[item.supplierName] = [];
@@ -2628,12 +3120,14 @@
                 });
             }
 
-            grandTotalBox.innerHTML = `💰 COSTO TOTALE COMPLESSIVO: <span style="font-size:18px;">${overallGrandTotal.toFixed(2)} SEK</span>`;
+            grandTotalBox.innerHTML = `💰 COSTO TOTALE REALE: <span style="font-size:18px;">${overallGrandTotal.toFixed(2)} SEK</span>`;
             resultsContainer.style.display = 'block';
-            window.showAlert("📊 Report aggiornato!");
+            window.showAlert("📊 Report consumi reali aggiornato!");
         };
 
-        // BUG REPORT & AZIONI RESET
+        // ====================================================================
+        // SEZIONE 13: BUG REPORT, AZIONI RESET & INIZIALIZZAZIONE AVVIO
+        // ====================================================================
         window.submitBugReport = async function() {
             if (!window.checkAuthGuard()) return;
             const op = window.currentUserProfile.name;
@@ -2669,11 +3163,10 @@
             }
         };
 
-        window.deleteHistoryItemGuard = async function(idx) {
+        window.deleteHistoryItemById = async function(historyId) {
             if (!window.checkAuthGuard()) return;
             if (confirm("Eliminare questa voce dallo storico?")) {
-                const h = window.orderHistoryData[idx];
-                await deleteDoc(doc(db, "history", String(h.id)));
+                await deleteDoc(doc(db, "history", String(historyId)));
             }
         };
 
@@ -2723,9 +3216,11 @@
             }
         };
 
+        // INIT DATA CONSEGNA E RIPRENDI ULTIMA SEDE
         const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
         const datePicker = document.getElementById('order-date-picker');
         if (datePicker) { datePicker.min = tomorrow; datePicker.value = tomorrow; }
+        window.initLastLocationResume();
     </script>
 </body>
 </html>
